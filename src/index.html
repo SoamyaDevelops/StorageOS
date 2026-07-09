@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StorageOS</title>
+<style>
+/* ── Reset ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ff:-apple-system,BlinkMacSystemFont,'Segoe UI Variable','Segoe UI',system-ui,sans-serif;
+  --bg:#F0EEEB;--bg2:#E5E3DF;--bg3:#D6D3CE;
+  --s:#FFFFFF;--s2:#F7F6F3;
+  --t:#111110;--t2:#5C5852;--t3:#9C9890;
+  --a:#4B35B8;--a2:#6350CC;--ab:#ECEAFA;
+  --d:#B83535;--db:#FAE8E8;
+  --w:#A85C14;--wb:#FEF0DC;
+  --g:#1C7A3C;--gb:#E4F5EC;
+  --bd:rgba(0,0,0,0.08);--bd2:rgba(0,0,0,0.14);
+  --r:10px;--r2:7px;--sw:220px;
+  --sh:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.04);
+  --tr:0.15s ease;
+  --blur:0px;--glass-bg:var(--bg);--glass-s:var(--s);
+  --titlebar-drag:32px;
+}
+
+/* ── Themes ── */
+body.mono{
+  --bg:#F4F4F4;--bg2:#EAEAEA;--bg3:#D8D8D8;
+  --s:#FFFFFF;--s2:#F8F8F8;
+  --t:#0A0A0A;--t2:#555;--t3:#999;
+  --a:#1A1A1A;--a2:#333;--ab:#EBEBEB;
+  --d:#8B0000;--db:#FDECEC;
+  --w:#7A4500;--wb:#FEF4E4;
+  --g:#115C28;--gb:#E8F5ED;
+  --bd:rgba(0,0,0,0.10);
+}
+body.glass{
+  --glass-bg:rgba(255,255,255,0.35);
+  --glass-s:rgba(255,255,255,0.55);
+  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(255,255,255,0.40);
+  --bd:rgba(255,255,255,0.6);--bd2:rgba(255,255,255,0.8);
+  --blur:28px;
+  --sh:0 8px 32px rgba(0,0,0,0.10),inset 0 1px 0 rgba(255,255,255,0.8);
+}
+body.glass.mono{
+  --glass-bg:rgba(255,255,255,0.40);
+  --glass-s:rgba(255,255,255,0.60);
+}
+body.liquid{
+  --glass-bg:rgba(255,255,255,0.15);
+  --glass-s:rgba(255,255,255,0.35);
+  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(255,255,255,0.20);
+  --bd:rgba(255,255,255,0.7);--bd2:rgba(255,255,255,0.9);
+  --blur:48px;
+  --sh:0 16px 48px rgba(0,0,0,0.08),inset 0 2px 0 rgba(255,255,255,0.9),inset 0 -1px 0 rgba(255,255,255,0.3);
+}
+body.liquid.mono{
+  --glass-bg:rgba(255,255,255,0.20);
+  --glass-s:rgba(255,255,255,0.40);
+}
+
+html,body{height:100%;overflow:hidden;font-family:var(--ff);font-size:13px;color:var(--t);line-height:1.5}
+body{background:var(--bg);transition:background .2s,color .2s}
+
+/* ── Titlebar (frameless window drag) ── */
+.titlebar{
+  height:var(--titlebar-drag);
+  -webkit-app-region:drag;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px 0 16px;
+  border-bottom:1px solid var(--bd);
+  background:var(--s);
+  backdrop-filter:blur(var(--blur));
+  -webkit-backdrop-filter:blur(var(--blur));
+  flex-shrink:0;
+}
+.titlebar-title{font-size:12px;font-weight:600;color:var(--t);letter-spacing:.2px}
+.win-controls{display:flex;gap:6px;-webkit-app-region:no-drag}
+.wc{width:12px;height:12px;border-radius:50%;border:none;cursor:pointer;transition:filter .15s}
+.wc:hover{filter:brightness(.8)}
+.wc.close{background:#FF5F57}
+.wc.min{background:#FFBD2E}
+.wc.max{background:#28C840}
+
+/* ── Layout ── */
+.app{display:flex;height:calc(100vh - var(--titlebar-drag));overflow:hidden}
+
+/* ── Sidebar ── */
+.sb{
+  width:var(--sw);min-width:var(--sw);
+  display:flex;flex-direction:column;
+  padding:10px 8px;
+  border-right:1px solid var(--bd);
+  background:var(--s);
+  backdrop-filter:blur(var(--blur));
+  -webkit-backdrop-filter:blur(var(--blur));
+  overflow:hidden;
+  transition:width var(--tr),min-width var(--tr);
+  z-index:10;
+}
+.sb.col{width:48px;min-width:48px}
+.sb.col .hc{display:none}
+.sb.col .ni{justify-content:center;padding:8px}
+.ni{
+  display:flex;align-items:center;gap:9px;
+  padding:7px 10px;border-radius:var(--r2);
+  cursor:pointer;transition:background var(--tr),color var(--tr);
+  color:var(--t2);font-size:12.5px;white-space:nowrap;overflow:hidden;
+  user-select:none;
+}
+.ni:hover{background:var(--bg2);color:var(--t)}
+.ni.act{background:var(--ab);color:var(--a);font-weight:500}
+.ni svg{flex-shrink:0;opacity:.7}
+.ni.act svg{opacity:1}
+.ni:hover svg{opacity:1}
+.nib{background:var(--d);color:#fff;font-size:9px;padding:1px 5px;border-radius:20px;font-weight:700;margin-left:auto;flex-shrink:0}
+.nib.w{background:var(--w)}.nib.g{background:var(--g)}
+.sec{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--t3);padding:12px 10px 4px;font-weight:600;white-space:nowrap}
+.nsf{border-top:1px solid var(--bd);padding-top:6px;margin-top:auto}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px;border-bottom:1px solid var(--bd);
+  background:var(--s);
+  backdrop-filter:blur(var(--blur));
+  -webkit-backdrop-filter:blur(var(--blur));
+  flex-shrink:0;
+}
+.page-title{font-size:14px;font-weight:600;color:var(--t)}
+.page-sub{font-size:11px;color:var(--t3)}
+.con{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.con::-webkit-scrollbar{width:4px}
+.con::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px}
+
+/* ── Panels ── */
+.panel{
+  background:var(--s);border:1px solid var(--bd);
+  border-radius:var(--r);padding:14px;
+  box-shadow:var(--sh);
+  backdrop-filter:blur(var(--blur));
+  -webkit-backdrop-filter:blur(var(--blur));
+}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pt{font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--t3)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+
+/* ── Metric cards ── */
+.met{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);padding:11px 13px;transition:var(--tr);cursor:default}
+.met:hover{border-color:var(--a)}
+.ml{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.mv{font-size:20px;font-weight:600;color:var(--t);letter-spacing:-.5px;line-height:1}
+.ms{font-size:10px;color:var(--t3);margin-top:3px}
+
+/* ── Buttons ── */
+.btn{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--r2);border:1px solid var(--bd);background:var(--s);color:var(--t2);font-size:12px;cursor:pointer;transition:var(--tr);font-family:var(--ff);white-space:nowrap}
+.btn:hover{background:var(--bg2);color:var(--t)}
+.btn.ac{background:var(--a);border-color:var(--a);color:#fff}
+.btn.ac:hover{background:var(--a2)}
+.btn.dn{background:var(--d);border-color:var(--d);color:#fff}
+.btn.sm{padding:3px 8px;font-size:11px}
+.cbtn{width:28px;height:28px;border-radius:var(--r2);border:1px solid var(--bd);background:var(--s);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t3);font-size:13px;transition:var(--tr)}
+.cbtn:hover{background:var(--bg2);color:var(--t)}
+.pb{padding:3px 9px;border-radius:6px;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:var(--ff);transition:var(--tr);display:inline-flex;align-items:center;gap:4px}
+.pb.g{background:var(--gb);color:var(--g)}.pb.g:hover{background:var(--g);color:#fff}
+.pb.d{background:var(--db);color:var(--d)}.pb.d:hover{background:var(--d);color:#fff}
+.pb.a{background:var(--ab);color:var(--a)}.pb.a:hover{background:var(--a);color:#fff}
+.pb.w{background:var(--wb);color:var(--w)}.pb.w:hover{background:var(--w);color:#fff}
+
+/* ── Toggle ── */
+.tog{width:32px;height:18px;border-radius:9px;background:var(--bg3);position:relative;cursor:pointer;transition:var(--tr);flex-shrink:0;border:none}
+.tog.on{background:var(--a)}
+.tok{width:14px;height:14px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:var(--tr);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tog.on .tok{left:16px}
+
+/* ── File rows ── */
+.fr{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:var(--r2);cursor:pointer;transition:var(--tr)}
+.fr:hover{background:var(--bg2)}
+.fr.sel{background:var(--ab)}
+.fi{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fn{font-size:12.5px;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm{font-size:10.5px;color:var(--t3)}
+.fsz{font-size:11.5px;font-weight:500;color:var(--t2);white-space:nowrap}
+
+/* ── Tags ── */
+.tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.td{background:var(--db);color:var(--d)}.tw{background:var(--wb);color:var(--w)}
+.tg{background:var(--gb);color:var(--g)}.ta{background:var(--ab);color:var(--a)}
+
+/* ── Bars ── */
+.bt{background:var(--bg2);border-radius:20px;overflow:hidden}
+.bf{border-radius:20px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.pr{display:flex;flex-direction:column;gap:4px;padding:7px 0;border-bottom:1px solid var(--bd)}
+.pr:last-child{border-bottom:none}
+.ph2{display:flex;justify-content:space-between;align-items:center}
+.mbar{display:flex;border-radius:20px;overflow:hidden;gap:1px;cursor:pointer}
+
+/* ── SVG ring ── */
+.rw{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.rc{position:absolute;text-align:center;pointer-events:none}
+
+/* ── Alert cards ── */
+.scard{border-radius:var(--r);padding:11px 13px;display:flex;align-items:center;gap:10px;border:1px solid transparent;margin-bottom:8px}
+.scard:last-child{margin-bottom:0}
+.scard.ok{background:var(--gb);border-color:rgba(28,122,60,.12)}
+.scard.wn{background:var(--wb);border-color:rgba(168,92,20,.12)}
+.scard.dn2{background:var(--db);border-color:rgba(184,53,53,.12)}
+
+/* ── Junk cards ── */
+.jg{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.rcard{padding:10px 12px;border-radius:var(--r);border:1px solid var(--bd);margin-bottom:6px;display:flex;align-items:center;gap:9px;background:var(--s2);transition:var(--tr)}
+.rcard:hover{transform:translateX(2px)}
+.rcard.rh{border-left:3px solid var(--d)}.rcard.rm{border-left:3px solid var(--w)}.rcard.rl{border-left:3px solid var(--g)}
+
+/* ── File grid ── */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.ft{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:var(--r2);cursor:pointer;transition:var(--tr);text-align:center}
+.ft:hover{background:var(--bg2)}.ft.sel{background:var(--ab)}
+
+/* ── Settings ── */
+.srow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bd)}
+.srow:last-child{border-bottom:none}
+.tbox{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.tcard{padding:10px 8px;border-radius:var(--r2);border:2px solid var(--bd);cursor:pointer;text-align:center;font-size:11.5px;color:var(--t2);transition:var(--tr);background:var(--s2)}
+.tcard:hover{border-color:var(--a2)}.tcard.act{border-color:var(--a);color:var(--a);font-weight:600;background:var(--ab)}
+.tpv{height:28px;border-radius:5px;margin-bottom:5px}
+
+/* ── Loading spinner ── */
+.spin{display:inline-flex;align-items:center;justify-content:center}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.spin svg{animation:rotate 1s linear infinite}
+
+/* ── Progress ── */
+.cprog{display:none;flex-direction:column;gap:6px;padding:11px;background:var(--s2);border-radius:var(--r);border:1px solid var(--bd);margin-top:8px}
+.cprog.show{display:flex}
+.pfill{height:5px;border-radius:20px;background:var(--a);transition:width .4s ease}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--t);color:var(--bg);box-shadow:0 4px 20px rgba(0,0,0,.2);border-radius:var(--r2);padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:12.5px;transform:translateY(60px);opacity:0;transition:transform .25s cubic-bezier(.4,0,.2,1),opacity .25s;z-index:9999;pointer-events:none;max-width:280px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ── Context menu ── */
+.ctx{position:fixed;background:var(--s);border:1px solid var(--bd2);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:9999;min-width:160px;display:none}
+.ci{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--t);transition:var(--tr)}
+.ci:hover{background:var(--bg2)}.ci.dn{color:var(--d)}.ci.dn:hover{background:var(--db)}
+.csep{height:1px;background:var(--bd);margin:3px 0}
+
+/* ── Fade in ── */
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.panel,.met,.jg,.rcard{animation:fi .18s ease both}
+
+/* ── RAM grid ── */
+.rgrid{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}
+.rbl{width:12px;height:18px;border-radius:2px}
+
+/* ── Overhauled Explorer Layout ── */
+.exp-container {
+  display: flex;
+  height: 100%;
+  gap: 14px;
+  overflow: hidden;
+  flex: 1;
+}
+.exp-sidebar {
+  width: 190px;
+  background: var(--s);
+  border: 1px solid var(--bd);
+  border-radius: var(--r);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--sh);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.exp-sidebar::-webkit-scrollbar {
+  width: 3px;
+}
+.exp-sidebar::-webkit-scrollbar-thumb {
+  background: var(--bg3);
+  border-radius: 3px;
+}
+.exp-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.exp-details {
+  width: 220px;
+  background: var(--s);
+  border: 1px solid var(--bd);
+  border-radius: var(--r);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--sh);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+  flex-shrink: 0;
+  overflow-y: auto;
+  transition: transform 0.2s ease, width 0.2s ease, padding 0.2s ease;
+}
+.exp-details.collapsed {
+  width: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  box-shadow: none;
+}
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sidebar-title {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--t3);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  margin-bottom: 2px;
+  padding-left: 6px;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r2);
+  color: var(--t2);
+  cursor: pointer;
+  font-size: 12px;
+  transition: var(--tr);
+}
+.sidebar-item:hover {
+  background: var(--bg2);
+  color: var(--t);
+}
+.sidebar-item.act {
+  background: var(--ab);
+  color: var(--a);
+  font-weight: 600;
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.breadcrumb-item {
+  color: var(--t2);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: var(--tr);
+  white-space: nowrap;
+}
+.breadcrumb-item:hover {
+  background: var(--bg2);
+  color: var(--t);
+}
+.breadcrumb-separator {
+  color: var(--t3);
+  user-select: none;
+}
+.search-input {
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: var(--r2);
+  padding: 4px 8px;
+  color: var(--t);
+  font-family: var(--ff);
+  font-size: 11.5px;
+  width: 140px;
+  outline: none;
+  transition: var(--tr);
+}
+.search-input:focus {
+  border-color: var(--a);
+  width: 180px;
+  background: var(--s);
+}
+.lazy-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.grid-lazy-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* ── Titlebar Logo ── */
+.tb-logo {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ── Sidebar Branding Header ── */
+.sb-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--bd);
+  margin-bottom: 8px;
+  flex-shrink: 0;
+  transition: padding var(--tr), justify-content var(--tr);
+}
+.sb.col .sb-header {
+  padding: 10px 0;
+  justify-content: center;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+.sb-logo-container {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sb-brand-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--t);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Premium Loading Screen ── */
+.loader-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  animation: fi 0.3s ease both;
+  flex: 1;
+}
+.loader-svg {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+}
+.loader-ring {
+  transform-origin: 50px 50px;
+  animation: loader-spin 2.5s linear infinite;
+}
+.loader-ring-reverse {
+  transform-origin: 50px 50px;
+  animation: loader-spin-reverse 2s linear infinite;
+}
+.loader-disk-top {
+  animation: disk-float-1 2.2s ease-in-out infinite;
+}
+.loader-disk-mid {
+  animation: disk-float-2 2.2s ease-in-out infinite;
+}
+.loader-disk-bot {
+  animation: disk-float-3 2.2s ease-in-out infinite;
+}
+.loader-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--t);
+  margin-top: 8px;
+  letter-spacing: 0.2px;
+}
+.loader-sub {
+  font-size: 11px;
+  color: var(--t3);
+  margin-top: 4px;
+}
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes loader-spin-reverse {
+  to { transform: rotate(-360deg); }
+}
+@keyframes disk-float-1 {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes disk-float-2 {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes disk-float-3 {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1px); }
+}
+</style>
+</head>
+<body>
+
+<!-- Shared SVG Gradients and Defs -->
+<svg style="position: absolute; width: 0; height: 0; overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Disk Top Surfaces -->
+    <linearGradient id="diskTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A594FF" />
+      <stop offset="50%" stop-color="#6350CC" />
+      <stop offset="100%" stop-color="#4B35B8" />
+    </linearGradient>
+
+    <!-- Disk Side/Edges -->
+    <linearGradient id="diskEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4B35B8" />
+      <stop offset="100%" stop-color="#2D1B85" />
+    </linearGradient>
+
+    <!-- Orbit Ring Neon Gradient -->
+    <linearGradient id="orbitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="50%" stop-color="#7000FF" />
+      <stop offset="100%" stop-color="#FF007F" />
+    </linearGradient>
+
+    <!-- Load Top Surface -->
+    <linearGradient id="loadTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A594FF" />
+      <stop offset="100%" stop-color="#6350CC" />
+    </linearGradient>
+
+    <!-- Load Side/Edge -->
+    <linearGradient id="loadEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4B35B8" />
+      <stop offset="100%" stop-color="#2D1B85" />
+    </linearGradient>
+
+    <!-- Load Orbit Ring Neon Gradient -->
+    <linearGradient id="loadRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="100%" stop-color="#FF007F" />
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- Frameless titlebar -->
+<div class="titlebar">
+  <div style="display:flex;align-items:center;gap:2px;-webkit-app-region:drag">
+    <svg class="tb-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="48" rx="42" ry="24" stroke="url(#orbitGrad)" stroke-width="2.5" fill="none" transform="rotate(-15 50 48)" opacity="0.85" />
+      <g>
+        <g transform="translate(0, 16)">
+          <path d="M 22 48 A 28 11 0 0 0 78 48 L 78 54 A 28 11 0 0 1 22 54 Z" fill="url(#diskEdgeGrad)" />
+          <ellipse cx="50" cy="48" rx="28" ry="11" fill="url(#diskTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+        </g>
+        <g transform="translate(0, 8)">
+          <path d="M 22 48 A 28 11 0 0 0 78 48 L 78 54 A 28 11 0 0 1 22 54 Z" fill="url(#diskEdgeGrad)" />
+          <ellipse cx="50" cy="48" rx="28" ry="11" fill="url(#diskTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+        </g>
+        <g>
+          <path d="M 22 48 A 28 11 0 0 0 78 48 L 78 54 A 28 11 0 0 1 22 54 Z" fill="url(#diskEdgeGrad)" />
+          <ellipse cx="50" cy="48" rx="28" ry="11" fill="url(#diskTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          <ellipse cx="50" cy="48" rx="10" ry="4" fill="#2A178C" stroke="#8F7DFF" stroke-width="0.5" opacity="0.6" />
+        </g>
+      </g>
+    </svg>
+    <span class="titlebar-title">StorageOS</span>
+  </div>
+  <div class="win-controls">
+    <button class="wc min" onclick="window.api.minimize()" title="Minimize"></button>
+    <button class="wc max" onclick="window.api.maximize()" title="Maximize"></button>
+    <button class="wc close" onclick="window.api.close()" title="Close"></button>
+  </div>
+</div>
+
+<div class="app">
+<!-- Sidebar -->
+<div class="sb" id="SB">
+  <div class="sb-header">
+    <div class="sb-logo-container">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%;">
+        <ellipse cx="50" cy="48" rx="42" ry="24" stroke="url(#orbitGrad)" stroke-width="2.5" fill="none" transform="rotate(-15 50 48)" opacity="0.85" />
+        <g>
+          <g transform="translate(0, 16)">
+            <path d="M 22 48 A 28 11 0 0 0 78 48 L 78 54 A 28 11 0 0 1 22 54 Z" fill="url(#diskEdgeGrad)" />
+            <ellipse cx="50" cy="48" rx="28" ry="11" fill="url(#diskTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          </g>
+          <g transform="translate(0, 8)">
+            <path d="M 22 48 A 28 11 0 0 0 78 48 L 78 54 A 28 11 0 0 1 22 54 Z" fill="url(#diskEdgeGrad)" />
+            <ellipse cx="50" cy="48" rx="28" ry="11" fill="url(#diskTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          </g>
+          <g>
+            <path d="M 22 48 A 28 11 0 0 0 78 48 L 78 54 A 28 11 0 0 1 22 54 Z" fill="url(#diskEdgeGrad)" />
+            <ellipse cx="50" cy="48" rx="28" ry="11" fill="url(#diskTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+            <ellipse cx="50" cy="48" rx="10" ry="4" fill="#2A178C" stroke="#8F7DFF" stroke-width="0.5" opacity="0.6" />
+          </g>
+        </g>
+      </svg>
+    </div>
+    <span class="sb-brand-name hc">StorageOS</span>
+  </div>
+  <div class="sec hc">Storage</div>
+  <div class="ni act" onclick="nav('overview',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span class="hc" style="flex:1">Overview</span>
+  </div>
+  <div class="ni" onclick="nav('disks',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+    <span class="hc" style="flex:1">Disks</span>
+  </div>
+  <div class="ni" onclick="nav('explorer',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    <span class="hc" style="flex:1">Files</span>
+  </div>
+  <div class="sec hc">Cleanup</div>
+  <div class="ni" onclick="nav('junk',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+    <span class="hc" style="flex:1">Junk</span>
+    <span class="nib hc" id="junk-badge">...</span>
+  </div>
+  <div class="ni" onclick="nav('large',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    <span class="hc" style="flex:1">Large Files</span>
+  </div>
+  <div class="sec hc">System</div>
+  <div class="ni" onclick="nav('ram',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 7V5M12 7V5M17 7V5M7 17v2M12 17v2M17 17v2"/></svg>
+    <span class="hc" style="flex:1">RAM</span>
+  </div>
+  <div class="ni" onclick="nav('cpu',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
+    <span class="hc" style="flex:1">CPU</span>
+  </div>
+  <div class="ni" onclick="nav('gpu',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2"/><line x1="14" y1="10" x2="19" y2="10"/><line x1="14" y1="14" x2="19" y2="14"/></svg>
+    <span class="hc" style="flex:1">GPU</span>
+  </div>
+  <div class="ni" onclick="nav('network',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+    <span class="hc" style="flex:1">Network</span>
+  </div>
+  <div class="ni" onclick="nav('processes',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    <span class="hc" style="flex:1">Processes</span>
+  </div>
+  <div class="ni" onclick="nav('startup',this)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+    <span class="hc" style="flex:1">Startup</span>
+  </div>
+  <div class="nsf">
+    <div class="ni" onclick="nav('settings',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span class="hc" style="flex:1">Settings</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="cbtn" onclick="toggleSB()" title="Toggle sidebar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </div>
+    <div>
+      <div class="page-title" id="TTL">Overview</div>
+      <div class="page-sub" id="TSUB">Loading system data…</div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:6px">
+      <button class="btn" onclick="refreshPage()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.49-4.49"/></svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+  <div class="con" id="CON">
+    <div class="loader-wrapper">
+      <svg class="loader-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse class="loader-ring" cx="50" cy="50" rx="42" ry="20" stroke="url(#loadRingGrad)" stroke-width="1.5" stroke-dasharray="15 10 5 10" fill="none" transform="rotate(-15 50 50)" />
+        <ellipse class="loader-ring-reverse" cx="50" cy="50" rx="38" ry="17" stroke="var(--a)" stroke-width="1" stroke-dasharray="8 6" fill="none" transform="rotate(25 50 50)" opacity="0.5" />
+        <g>
+          <!-- Bottom Disk -->
+          <g class="loader-disk-bot" transform="translate(0, 8)">
+            <path d="M 30 50 A 20 8 0 0 0 70 50 L 70 54 A 20 8 0 0 1 30 54 Z" fill="url(#loadEdgeGrad)" />
+            <ellipse cx="50" cy="50" rx="20" ry="8" fill="url(#loadTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          </g>
+          <!-- Middle Disk -->
+          <g class="loader-disk-mid" transform="translate(0, 2)">
+            <path d="M 30 50 A 20 8 0 0 0 70 50 L 70 54 A 20 8 0 0 1 30 54 Z" fill="url(#loadEdgeGrad)" />
+            <ellipse cx="50" cy="50" rx="20" ry="8" fill="url(#loadTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          </g>
+          <!-- Top Disk -->
+          <g class="loader-disk-top" transform="translate(0, -4)">
+            <path d="M 30 50 A 20 8 0 0 0 70 50 L 70 54 A 20 8 0 0 1 30 54 Z" fill="url(#loadEdgeGrad)" />
+            <ellipse cx="50" cy="50" rx="20" ry="8" fill="url(#loadTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+            <circle cx="50" cy="50" r="2.5" fill="#1C0E66" />
+          </g>
+        </g>
+      </svg>
+      <div class="loader-text">Loading StorageOS…</div>
+      <div class="loader-sub">Connecting to system APIs</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Context menu -->
+<div class="ctx" id="CTX">
+  <div class="ci" id="ctx-open">Open</div>
+  <div class="ci" id="ctx-explorer">Show in Explorer</div>
+  <div class="csep"></div>
+  <div class="ci dn" id="ctx-delete">Move to Recycle Bin</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="TOAST"><span id="TMSG"></span></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let curPage = 'overview'
+let sbOpen = true
+let fv = 'grid'
+let curPath = null
+let selectedFile = null
+let ctxTarget = null
+let toastTimer = null
+let curTheme = 'default'   // 'default' | 'mono'
+let curGlass = 'none'      // 'none' | 'glass' | 'liquid'
+
+// Cache real data so we don't refetch constantly
+let cache = {}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+function fmtBytes(b) {
+  if (!b || b === 0) return '0 B'
+  const units = ['B','KB','MB','GB','TB']
+  const i = Math.floor(Math.log(b) / Math.log(1024))
+  return (b / Math.pow(1024, i)).toFixed(i > 1 ? 1 : 0) + ' ' + units[i]
+}
+function fmtGB(b) { return (b / 1024 / 1024 / 1024).toFixed(1) + ' GB' }
+function pct(u, t) { return t > 0 ? Math.round(u / t * 100) : 0 }
+function pbar(p, col, h = 5) {
+  return `<div class="bt" style="height:${h}px"><div class="bf" style="width:${Math.min(100, p).toFixed(0)}%;background:${col};height:${h}px"></div></div>`
+}
+function ring(p, sz, sw, fg, bg) {
+  const R = sz/2 - sw, cx = sz/2, C = 2*Math.PI*R, d = C * Math.min(p, 1)
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" style="transform:rotate(-90deg);display:block">
+    <circle cx="${cx}" cy="${cx}" r="${R}" fill="none" stroke="${bg}" stroke-width="${sw}"/>
+    <circle cx="${cx}" cy="${cx}" r="${R}" fill="none" stroke="${fg}" stroke-width="${sw}"
+      stroke-dasharray="${d.toFixed(1)} ${(C-d).toFixed(1)}" stroke-linecap="round"/>
+  </svg>`
+}
+function mbar(segs, h = 10) {
+  const tot = segs.reduce((a,s) => a+s.v, 0)
+  return `<div class="mbar" style="height:${h}px">${segs.map(s =>
+    `<div style="width:${tot>0?(s.v/tot*100).toFixed(1):0}%;background:${s.c};height:100%"></div>`
+  ).join('')}</div>`
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.getElementById('TOAST')
+  document.getElementById('TMSG').textContent = msg
+  t.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800)
+}
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+const META = {
+  overview: {t:'Overview',      s:'Real-time system summary'},
+  disks:    {t:'Disks',         s:'Drive usage and health'},
+  explorer: {t:'File Explorer', s:'Browse your files'},
+  junk:     {t:'Junk Cleaner',  s:'Free up wasted space'},
+  large:    {t:'Large Files',   s:'Files over 100 MB'},
+  ram:      {t:'RAM',           s:'Memory usage and top consumers'},
+  cpu:      {t:'CPU',           s:'Processor load and info'},
+  gpu:      {t:'GPU',           s:'Integrated and dedicated graphics'},
+  network:  {t:'Network',       s:'Bandwidth, speed and ping'},
+  processes:{t:'Processes',     s:'Everything currently running'},
+  startup:  {t:'Startup Apps',  s:'Programs that run at boot'},
+  settings: {t:'Settings',      s:'Appearance and preferences'},
+}
+function nav(pg, el) {
+  curPage = pg
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('act'))
+  if (el) el.classList.add('act')
+  else document.querySelectorAll('.ni').forEach(n => {
+    if ((n.getAttribute('onclick')||'').includes(`'${pg}'`)) n.classList.add('act')
+  })
+  const m = META[pg] || {t:pg, s:''}
+  document.getElementById('TTL').textContent = m.t
+  document.getElementById('TSUB').textContent = m.s
+  render(pg)
+}
+function refreshPage() { render(curPage) }
+function toggleSB() {
+  sbOpen = !sbOpen
+  document.getElementById('SB').classList.toggle('col', !sbOpen)
+}
+
+// ── Render dispatcher ─────────────────────────────────────────────────────────
+// Pages that already have HTML from a previous visit re-render instantly
+// from that cached HTML, then quietly refresh with live data underneath —
+// no more blank "Loading…" flash every time you switch tabs.
+function getLoadingHTML(msg = "Loading system data…", sub = "Please wait a moment") {
+  return `
+    <div class="loader-wrapper">
+      <svg class="loader-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse class="loader-ring" cx="50" cy="50" rx="42" ry="20" stroke="url(#loadRingGrad)" stroke-width="1.5" stroke-dasharray="15 10 5 10" fill="none" transform="rotate(-15 50 50)" />
+        <ellipse class="loader-ring-reverse" cx="50" cy="50" rx="38" ry="17" stroke="var(--a)" stroke-width="1" stroke-dasharray="8 6" fill="none" transform="rotate(25 50 50)" opacity="0.5" />
+        <g>
+          <!-- Bottom Disk -->
+          <g class="loader-disk-bot" transform="translate(0, 8)">
+            <path d="M 30 50 A 20 8 0 0 0 70 50 L 70 54 A 20 8 0 0 1 30 54 Z" fill="url(#loadEdgeGrad)" />
+            <ellipse cx="50" cy="50" rx="20" ry="8" fill="url(#loadTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          </g>
+          <!-- Middle Disk -->
+          <g class="loader-disk-mid" transform="translate(0, 2)">
+            <path d="M 30 50 A 20 8 0 0 0 70 50 L 70 54 A 20 8 0 0 1 30 54 Z" fill="url(#loadEdgeGrad)" />
+            <ellipse cx="50" cy="50" rx="20" ry="8" fill="url(#loadTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+          </g>
+          <!-- Top Disk -->
+          <g class="loader-disk-top" transform="translate(0, -4)">
+            <path d="M 30 50 A 20 8 0 0 0 70 50 L 70 54 A 20 8 0 0 1 30 54 Z" fill="url(#loadEdgeGrad)" />
+            <ellipse cx="50" cy="50" rx="20" ry="8" fill="url(#loadTopGrad)" stroke="#8F7DFF" stroke-width="0.5" />
+            <circle cx="50" cy="50" r="2.5" fill="#1C0E66" />
+          </g>
+        </g>
+      </svg>
+      <div class="loader-text">${msg}</div>
+      ${sub ? `<div class="loader-sub">${sub}</div>` : ''}
+    </div>
+  `;
+}
+const pageHtmlCache = {}
+let renderToken = 0
+async function render(pg) {
+  const fns = { overview:rOverview, disks:rDisks, explorer:rExplorer,
+    junk:rJunk, large:rLarge, ram:rRAM, cpu:rCPU, gpu:rGPU,
+    network:rNetwork, processes:rProcesses, startup:rStartup, settings:rSettings }
+  const con = document.getElementById('CON')
+  const myToken = ++renderToken
+  const isPure = pg !== 'explorer' // explorer has navigable state; skip stale cache for it
+  if (isPure && pageHtmlCache[pg]) {
+    con.innerHTML = pageHtmlCache[pg]
+  } else {
+    con.innerHTML = getLoadingHTML(META[pg]?.t ? 'Loading ' + META[pg].t + '…' : 'Loading…', META[pg]?.s || '')
+  }
+  if (fns[pg]) {
+    await fns[pg]()
+    if (myToken !== renderToken) return // a newer nav happened, drop this result
+    if (isPure) pageHtmlCache[pg] = con.innerHTML
+  }
+}
+
+// ── OVERVIEW ─────────────────────────────────────────────────────────────────
+async function rOverview() {
+  const [diskData, ramData] = await Promise.all([
+    window.api.getDisks(), window.api.getRam()
+  ])
+  const fs = diskData.fsSize || []
+  const mem = ramData.mem || {}
+  const totalDisk = fs.reduce((a,d) => a+d.size, 0)
+  const usedDisk = fs.reduce((a,d) => a+d.used, 0)
+  const drives = fs.filter(d => d.size > 0)
+  const COLS = ['#5B5B5B','#3D6B8A','#4A7C5A','#8A5B3D','#6B3D8A']
+
+  document.getElementById('CON').innerHTML = `
+<div class="g2">
+  <div class="panel">
+    <div class="ph"><div class="pt">Storage</div></div>
+    <div style="display:flex;align-items:center;gap:18px">
+      <div class="rw" style="flex-shrink:0">
+        ${ring(usedDisk/totalDisk||0, 140, 12, 'var(--a)', 'var(--bg2)')}
+        <div class="rc">
+          <div style="font-size:22px;font-weight:600;color:var(--t);line-height:1">${pct(usedDisk,totalDisk)}%</div>
+          <div style="font-size:10px;color:var(--t3)">used</div>
+        </div>
+      </div>
+      <div style="flex:1">
+        ${[['Used',fmtBytes(usedDisk),'var(--t)'],['Free',fmtBytes(totalDisk-usedDisk),'var(--g)'],['Total',fmtBytes(totalDisk),'var(--t3)']].map(([l,v,c])=>`
+        <div style="margin-bottom:8px">
+          <div style="font-size:10px;color:var(--t3);margin-bottom:1px">${l}</div>
+          <div style="font-size:18px;font-weight:600;color:${c};letter-spacing:-.3px;line-height:1">${v}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div style="margin-top:12px">${mbar(drives.map((d,i)=>({v:d.used,c:COLS[i%COLS.length]})),10)}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${drives.map((d,i)=>`
+      <div style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--t2)">
+        <div style="width:7px;height:7px;border-radius:2px;background:${COLS[i%COLS.length]}"></div>${d.fs||d.mount}
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="pt">Memory</div></div>
+    <div style="display:flex;align-items:center;gap:18px">
+      <div class="rw" style="flex-shrink:0">
+        ${ring(mem.active/mem.total||0, 140, 12, 'var(--a)', 'var(--bg2)')}
+        <div class="rc">
+          <div style="font-size:22px;font-weight:600;color:var(--t);line-height:1">${pct(mem.active,mem.total)}%</div>
+          <div style="font-size:10px;color:var(--t3)">active</div>
+        </div>
+      </div>
+      <div style="flex:1">
+        ${[['Active',fmtBytes(mem.active),'var(--t)'],['Available',fmtBytes(mem.available),'var(--g)'],['Total',fmtBytes(mem.total),'var(--t3)']].map(([l,v,c])=>`
+        <div style="margin-bottom:8px">
+          <div style="font-size:10px;color:var(--t3);margin-bottom:1px">${l}</div>
+          <div style="font-size:18px;font-weight:600;color:${c};letter-spacing:-.3px;line-height:1">${v}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+</div>
+<div class="g3">
+  ${drives.slice(0,3).map((d,i)=>`
+  <div class="panel" style="cursor:pointer" onclick="nav('disks',null)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div style="width:32px;height:32px;border-radius:8px;background:var(--bg2);color:var(--t2);display:flex;align-items:center;justify-content:center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+      </div>
+      <div>
+        <div style="font-size:12.5px;font-weight:500;color:var(--t)">${d.fs||d.mount}</div>
+        <div style="font-size:10px;color:var(--t3)">${d.type||'Disk'}</div>
+      </div>
+    </div>
+    ${pbar(d.use||0, COLS[i%COLS.length], 6)}
+    <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--t3)">
+      <span>${fmtBytes(d.used)}</span><span>${fmtBytes(d.size)}</span>
+    </div>
+  </div>`).join('')}
+</div>`
+}
+
+// ── DISKS ─────────────────────────────────────────────────────────────────────
+async function rDisks() {
+  const data = await window.api.getDisks()
+  const fs = data.fsSize || []
+  const layout = data.diskLayout || []
+  const COLS = ['#5B5B5B','#3D6B8A','#4A7C5A','#8A5B3D','#6B3D8A']
+  document.getElementById('CON').innerHTML = `
+<div class="g2">
+  ${fs.filter(d=>d.size>0).map((d,i)=>`
+  <div class="panel">
+    <div class="ph">
+      <div class="pt">${d.fs||d.mount}</div>
+      <span class="tag ${d.use>85?'td':d.use>70?'tw':'tg'}">${(d.use||0).toFixed(0)}% used</span>
+    </div>
+    <div style="display:flex;justify-content:center;position:relative;margin-bottom:10px">
+      ${ring((d.use||0)/100, 120, 11, COLS[i%COLS.length], 'var(--bg2)')}
+      <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%)">
+        <div style="font-size:20px;font-weight:600;color:var(--t)">${(d.use||0).toFixed(0)}%</div>
+        <div style="font-size:10px;color:var(--t3)">used</div>
+      </div>
+    </div>
+    <div class="g2" style="gap:6px;margin-bottom:10px">
+      <div style="background:var(--bg2);border-radius:7px;padding:7px;text-align:center">
+        <div style="font-size:9px;color:var(--t3);margin-bottom:2px">USED</div>
+        <div style="font-size:13px;font-weight:600;color:var(--t)">${fmtBytes(d.used)}</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:7px;padding:7px;text-align:center">
+        <div style="font-size:9px;color:var(--t3);margin-bottom:2px">FREE</div>
+        <div style="font-size:13px;font-weight:600;color:var(--g)">${fmtBytes(d.size-d.used)}</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--t3)">Type: ${d.type||'—'} · Total: ${fmtBytes(d.size)}</div>
+    <div style="font-size:11px;color:var(--t3);margin-top:2px">Mount: ${d.mount||'—'}</div>
+  </div>`).join('')}
+</div>
+${layout.length ? `<div class="panel">
+  <div class="ph"><div class="pt">Physical Drives</div></div>
+  ${layout.map(d=>`
+  <div class="fr">
+    <div class="fi" style="background:var(--bg2);color:var(--t2)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="12" r="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="16" y1="8" x2="16" y2="16"/></svg>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div class="fn">${d.name||'Unknown'}</div>
+      <div class="fm">${d.type||''} · ${fmtBytes(d.size||0)} · ${d.interfaceType||''}</div>
+    </div>
+    <span class="tag ${d.smartStatus==='Ok'?'tg':'tw'}">${d.smartStatus||'—'}</span>
+  </div>`).join('')}
+</div>` : ''}
+`
+}
+
+// ── FILE EXPLORER ─────────────────────────────────────────────────────────────
+// ── FILE EXPLORER ─────────────────────────────────────────────────────────────
+let explorerSearchQuery = ''
+let explorerDiskDrives = []
+let iconLoadCache = {}
+
+async function rExplorer() {
+  if (!curPath) {
+    try {
+      const q = await window.api.getQuickAccess()
+      curPath = q.length ? q[0].path : 'C:\\'
+    } catch (_) {
+      curPath = 'C:\\'
+    }
+  }
+
+  // Load drives once
+  if (!explorerDiskDrives.length) {
+    try {
+      const data = await window.api.getDisks()
+      explorerDiskDrives = (data.fsSize || []).filter(d => d.size > 0).map(d => {
+        let p = d.mount || d.fs
+        if (p && /^[a-zA-Z]:$/.test(p)) p += '\\'
+        return {
+          name: d.fs || d.mount,
+          path: p,
+          icon: '💽'
+        }
+      })
+    } catch (_) {}
+  }
+
+  try {
+    const entries = await window.api.readDir(curPath)
+    await renderExplorerLayout(entries, curPath)
+  } catch(e) {
+    document.getElementById('CON').innerHTML = `<div class="panel"><p style="color:var(--t2)">Select a folder to browse.</p><button class="btn ac" onclick="browseFolder()" style="margin-top:10px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      Choose Folder</button></div>`
+  }
+}
+
+function placeholderSVG(isDir, ext) {
+  if (isDir) {
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23d6a45c' stroke-width='2'><path d='M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z'/></svg>`
+  } else {
+    const color = {'.mp4':'%234B35B8','.mp3':'%234B35B8','.jpg':'%231C7A3C','.png':'%231C7A3C','.zip':'%23A85C14','.rar':'%23A85C14','.exe':'%23B83535','.pdf':'%23B83535'}[ext] || '%239C9890'
+    return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='${color}' stroke-width='2'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><polyline points='14 2 14 8 20 8'/></svg>`
+  }
+}
+
+async function renderExplorerLayout(entries, path) {
+  let quickAccess = []
+  try {
+    quickAccess = await window.api.getQuickAccess()
+  } catch (_) {}
+
+  const customPins = JSON.parse(localStorage.getItem('customPins') || '[]')
+  const isPinned = customPins.includes(path)
+
+  // Filter entries
+  const filtered = entries.filter(e => {
+    if (!explorerSearchQuery) return true
+    return e.name.toLowerCase().includes(explorerSearchQuery)
+  })
+
+  const sorted = [...filtered].sort((a,b) => {
+    if (a.isDir && !b.isDir) return -1
+    if (!a.isDir && b.isDir) return 1
+    return a.name.localeCompare(b.name)
+  })
+
+  // Render Layout
+  document.getElementById('CON').innerHTML = `
+    <div class="exp-container">
+      <!-- Sidebar -->
+      <div class="exp-sidebar">
+        <!-- Quick Access Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">Quick Access</div>
+          ${quickAccess.map(q => `
+            <div class="sidebar-item ${path === q.path ? 'act' : ''}" onclick="openDir('${q.path.replace(/\\/g,'\\\\')}')">
+              <span>${q.icon}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${q.name}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Custom Pins Section -->
+        ${customPins.length ? `
+          <div class="sidebar-section">
+            <div class="sidebar-title">Pinned Folders</div>
+            ${customPins.map(p => {
+              const name = p.replace(/\\$/, '').split('\\').pop() || p
+              return `
+                <div class="sidebar-item ${path === p ? 'act' : ''}" onclick="openDir('${p.replace(/\\/g,'\\\\')}')" title="${p}">
+                  <span>📌</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</span>
+                </div>
+              `
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <!-- Drives Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-title">Drives</div>
+          ${explorerDiskDrives.map(d => `
+            <div class="sidebar-item ${path === d.path ? 'act' : ''}" onclick="openDir('${d.path.replace(/\\/g,'\\\\')}')">
+              <span>${d.icon}</span><span>${d.name}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Main Explorer Pane -->
+      <div class="exp-main">
+        <!-- Top bar with Controls -->
+        <div class="panel" style="padding:8px 12px;margin-bottom:0;">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <button class="btn sm" onclick="goUp()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+              Up
+            </button>
+            <button class="btn sm" onclick="togglePinCurrent()" title="${isPinned ? 'Unpin Folder' : 'Pin Folder'}">
+              <span>${isPinned ? '📌 Unpin' : '📍 Pin'}</span>
+            </button>
+            
+            <!-- Breadcrumbs -->
+            <div class="breadcrumbs" style="background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r2);padding:4px 8px;margin:0 4px;">
+              ${renderBreadcrumbs(path)}
+            </div>
+
+            <!-- Search Bar -->
+            <input type="text" class="search-input" placeholder="Search files..." value="${explorerSearchQuery}" oninput="onExplorerSearch(this.value)">
+
+            <button class="btn sm" onclick="browseFolder()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Browse
+            </button>
+
+            <!-- View toggle -->
+            <div style="display:flex;border:1px solid var(--bd);border-radius:var(--r2);overflow:hidden">
+              <button id="vgb" style="padding:4px 8px;border:none;background:${fv==='grid'?'var(--a)':'var(--s)'};color:${fv==='grid'?'#fff':'var(--t3)'};cursor:pointer;font-size:12px" onclick="setFV('grid')">Grid</button>
+              <button id="vlb" style="padding:4px 8px;border:none;background:${fv==='list'?'var(--a)':'var(--s)'};color:${fv==='list'?'#fff':'var(--t3)'};cursor:pointer;font-size:12px;border-left:1px solid var(--bd)" onclick="setFV('list')">List</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Files List Grid/List -->
+        <div class="panel" style="flex:1;overflow-y:auto;" id="FVP">
+          ${sorted.length === 0 ? `<div style="color:var(--t3);text-align:center;padding:40px;">No items match search filter.</div>` : ''}
+          ${fv === 'grid'
+            ? `<div class="fgrid">${sorted.map((e,i)=>`
+              <div class="ft" id="fe${i}" onclick="selectFile(${i})" ondblclick="${e.isDir?`openDir('${e.path.replace(/\\/g,'\\\\')}')`:`openFile('${e.path.replace(/\\/g,'\\\\')}')`}">
+                <div style="width:40px;height:40px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:20px">
+                  <img src="${placeholderSVG(e.isDir, e.ext)}" class="lazy-icon-img grid-lazy-icon" data-path="${e.path.replace(/"/g,'&quot;')}" data-targetpath="${(e.targetPath || '').replace(/"/g,'&quot;')}" data-isdir="${e.isDir}" style="opacity: 0.8; transition: opacity 0.2s;">
+                </div>
+                <div style="font-size:10.5px;color:var(--t);word-break:break-word;line-height:1.3;max-width:72px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${e.name}</div>
+              </div>`).join('')}</div>`
+            : `<div>
+              <div style="display:grid;grid-template-columns:3fr 1fr;gap:8px;padding:4px 8px;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bd);margin-bottom:4px"><span>Name</span><span>Size</span></div>
+              ${sorted.map((e,i)=>`
+              <div class="fr" id="fe${i}" onclick="selectFile(${i})" ondblclick="${e.isDir?`openDir('${e.path.replace(/\\/g,'\\\\')}')`:`openFile('${e.path.replace(/\\/g,'\\\\')}')`}" data-path="${e.path.replace(/"/g,'&quot;')}">
+                <div class="fi" style="background:var(--bg2)">
+                  <img src="${placeholderSVG(e.isDir, e.ext)}" class="lazy-icon-img lazy-icon" data-path="${e.path.replace(/"/g,'&quot;')}" data-targetpath="${(e.targetPath || '').replace(/"/g,'&quot;')}" data-isdir="${e.isDir}" style="opacity: 0.8; transition: opacity 0.2s;">
+                </div>
+                <div style="flex:1;min-width:0"><div class="fn">${e.name}</div></div>
+                <div class="fsz">${e.size > 0 ? fmtBytes(e.size) : e.isDir ? '—' : ''}</div>
+              </div>`).join('')}
+            </div>`}
+        </div>
+      </div>
+
+      <!-- Collapsible Details Panel -->
+      <div class="exp-details collapsed" id="exp-details-panel"></div>
+    </div>
+  `
+
+  // store entries globally
+  window._explorerEntries = sorted
+
+  // Trigger lazy loading of native system icons
+  lazyLoadIcons()
+}
+
+function renderBreadcrumbs(path) {
+  const parts = path.split('\\').filter(Boolean)
+  let currentAccumulated = ''
+  let html = ''
+  
+  parts.forEach((p, idx) => {
+    if (idx === 0 && p.endsWith(':')) {
+      currentAccumulated = p + '\\'
+    } else {
+      currentAccumulated = currentAccumulated + p + '\\'
+    }
+    const cleanPath = currentAccumulated.replace(/\\/g, '\\\\')
+    html += `
+      <span class="breadcrumb-item" onclick="openDir('${cleanPath}')">${p}</span>
+      ${idx < parts.length - 1 ? '<span class="breadcrumb-separator">></span>' : ''}
+    `
+  })
+  return html
+}
+
+function onExplorerSearch(val) {
+  explorerSearchQuery = val.toLowerCase()
+  // Re-read current path or just re-render layout
+  window.api.readDir(curPath).then(entries => {
+    renderExplorerLayout(entries, curPath)
+  })
+}
+
+function togglePinCurrent() {
+  if (!curPath) return
+  let pins = JSON.parse(localStorage.getItem('customPins') || '[]')
+  if (pins.includes(curPath)) {
+    pins = pins.filter(p => p !== curPath)
+    toast('Folder unpinned')
+  } else {
+    pins.push(curPath)
+    toast('Folder pinned')
+  }
+  localStorage.setItem('customPins', JSON.stringify(pins))
+  rExplorer()
+}
+
+async function lazyLoadIcons() {
+  const imgs = document.querySelectorAll('.lazy-icon-img')
+  imgs.forEach(async img => {
+    const p = img.dataset.path
+    const tp = img.dataset.targetpath
+    if (!p) return
+    if (img.dataset.isdir === 'true') return // Skip directories to keep yellow SVG folders
+    
+    const queryPath = (tp && tp.trim() !== '') ? tp : p
+    
+    if (iconLoadCache[queryPath]) {
+      img.src = iconLoadCache[queryPath]
+      img.style.opacity = '1'
+      return
+    }
+    const src = await window.api.getFileIcon(queryPath)
+    if (src) {
+      iconLoadCache[queryPath] = src
+      img.src = src
+      img.style.opacity = '1'
+    }
+  })
+}
+
+function selectFile(i) {
+  document.querySelectorAll('.ft,.fr').forEach(e => e.classList.remove('sel'))
+  const el = document.getElementById('fe'+i)
+  if (el) {
+    el.classList.add('sel')
+    selectedFile = window._explorerEntries?.[i]
+    updateDetailsPanel(selectedFile)
+  }
+}
+
+function updateDetailsPanel(item) {
+  const panel = document.getElementById('exp-details-panel')
+  if (!panel) return
+  panel.classList.remove('collapsed')
+  
+  if (!item) {
+    panel.innerHTML = `<div style="color:var(--t3);text-align:center;padding-top:40px;">Select a file or folder to view details.</div>`
+    return
+  }
+  
+  panel.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--bd);">
+      <img id="detail-preview-img" src="${placeholderSVG(item.isDir, item.ext)}" class="grid-lazy-icon" style="width:48px;height:48px;">
+      <div style="font-weight:600;font-size:12px;word-break:break-all;text-align:center;color:var(--t);max-height:4.5em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;">${item.name}</div>
+      <div style="font-size:10px;color:var(--t3);">${item.isDir ? 'Folder' : (item.ext || 'File')}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:11px;color:var(--t2);margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--t3)">Path:</span><span style="word-break:break-all;text-align:right;flex:1">${item.path}</span></div>
+      ${item.size > 0 ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--t3)">Size:</span><span>${fmtBytes(item.size)}</span></div>` : ''}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px;">
+      <button class="btn ac sm" onclick="window.api.openPath('${item.path.replace(/\\/g,'\\\\')}')">Open</button>
+      <button class="btn sm" onclick="window.api.showInExplorer('${item.path.replace(/\\/g,'\\\\')}')">Show in Explorer</button>
+      <button class="btn sm" onclick="navigator.clipboard.writeText('${item.path.replace(/\\/g,'\\\\')}');toast('Path copied!')">Copy Path</button>
+      <button class="btn dn sm" onclick="delExplorerFile('${item.path.replace(/\\/g,'\\\\')}')">Delete</button>
+    </div>
+  `
+  
+  window.api.getFileIcon(item.path).then(src => {
+    const img = document.getElementById('detail-preview-img')
+    if (img && src) {
+      img.src = src
+    }
+  })
+}
+
+async function delExplorerFile(path) {
+  const r = await window.api.deleteFile(path)
+  if (r.ok) {
+    toast('Moved to Recycle Bin')
+    const details = document.getElementById('exp-details-panel')
+    if (details) details.classList.add('collapsed')
+    rExplorer()
+  } else {
+    toast('Error: ' + r.error)
+  }
+}
+
+async function openDir(p) { 
+  explorerSearchQuery = '' // Reset search query on nav
+  if (p && /^[a-zA-Z]:$/.test(p)) p += '\\'
+  curPath = p
+  await rExplorer() 
+}
+
+async function openFile(p) { await window.api.openPath(p); toast('Opening…') }
+
+async function goUp() {
+  if (!curPath) return
+  const parts = curPath.replace(/\//g,'\\').split('\\').filter(Boolean)
+  if (parts.length <= 1) return
+  parts.pop()
+  curPath = parts.join('\\') + (parts.length === 1 ? '\\' : '')
+  await rExplorer()
+}
+
+async function browseFolder() {
+  const p = await window.api.browseFolder()
+  if (p) { curPath = p; await rExplorer() }
+}
+
+function setFV(v) {
+  fv = v
+  const vg=document.getElementById('vgb'), vl=document.getElementById('vlb')
+  if(vg){vg.style.background=v==='grid'?'var(--a)':'var(--s)';vg.style.color=v==='grid'?'#fff':'var(--t3)'}
+  if(vl){vl.style.background=v==='list'?'var(--a)':'var(--s)';vl.style.color=v==='list'?'#fff':'var(--t3)'}
+  rExplorer()
+}
+
+// ── JUNK CLEANER ─────────────────────────────────────────────────────────────
+async function rJunk() {
+  document.getElementById('CON').innerHTML = getLoadingHTML('Scanning for junk files…', 'Analyzing system logs, cache directories, and temporary files')
+  const results = await window.api.scanJunk()
+  const total = results.reduce((a,r) => a+r.size, 0)
+  const badge = document.getElementById('junk-badge')
+  if (badge) badge.textContent = fmtBytes(total)
+
+  document.getElementById('CON').innerHTML = `
+<div class="panel">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="rw">
+      ${ring(total/(total+1)||0.99, 72, 8, 'var(--d)', 'var(--bg2)')}
+    </div>
+    <div style="flex:1">
+      <div style="font-size:22px;font-weight:600;color:var(--d);letter-spacing:-.5px">${fmtBytes(total)}</div>
+      <div style="font-size:12px;color:var(--t3)">${results.length} locations scanned</div>
+    </div>
+    <button class="btn dn" onclick="cleanAll()" style="white-space:nowrap">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>
+      Clean All
+    </button>
+  </div>
+  <div class="cprog" id="cprog">
+    <div style="font-size:12px;color:var(--t);font-weight:500" id="cplbl">Cleaning…</div>
+    <div class="bt" style="height:5px"><div class="pfill" id="cpbar" style="width:0%"></div></div>
+    <div style="font-size:11px;color:var(--t3)" id="cpsub"></div>
+  </div>
+</div>
+${results.filter(r=>r.size>0).map(r=>`
+<div class="jg">
+  <div style="display:flex;align-items:center;gap:8px">
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:500;color:var(--t)">${r.label}</div>
+      <div style="font-size:11px;color:var(--t3);margin-top:1px">${r.path}</div>
+    </div>
+    <div style="font-size:13px;font-weight:600;color:var(--d)">${fmtBytes(r.size)}</div>
+    <button class="pb d" onclick="cleanOne('${r.path.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}','${r.label}')">Clean</button>
+  </div>
+</div>`).join('')}
+${results.length === 0 ? `<div class="panel" style="text-align:center;color:var(--g);padding:30px">
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  <div style="font-size:14px;font-weight:500">System is clean!</div>
+</div>` : ''}`
+  window._junkResults = results
+}
+
+async function cleanOne(path, label) {
+  const result = await window.api.cleanJunk(path)
+  if (result.ok) { toast(`Cleaned ${label}`); rJunk() }
+  else toast('Error: ' + result.error)
+}
+
+async function cleanAll() {
+  const prog = document.getElementById('cprog')
+  if (!prog) return
+  prog.classList.add('show')
+  const bar = document.getElementById('cpbar')
+  const lbl = document.getElementById('cplbl')
+  const sub = document.getElementById('cpsub')
+  const results = window._junkResults || []
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i]
+    lbl.textContent = `Cleaning ${r.label}…`
+    sub.textContent = r.path
+    bar.style.width = ((i+1)/results.length*100).toFixed(0)+'%'
+    await window.api.cleanJunk(r.path)
+    await new Promise(res => setTimeout(res, 300))
+  }
+  lbl.textContent = 'Done!'
+  sub.textContent = 'All junk removed'
+  bar.style.width = '100%'
+  toast('All junk cleaned!')
+  setTimeout(() => { prog.classList.remove('show'); rJunk() }, 1800)
+}
+
+// ── LARGE FILES ───────────────────────────────────────────────────────────────
+async function rLarge() {
+  document.getElementById('CON').innerHTML = getLoadingHTML('Scanning for large files (>100 MB)…', 'Searching drive partitions for space-consuming items')
+  const files = await window.api.scanLargeFiles()
+  if (!files || files.length === 0) {
+    document.getElementById('CON').innerHTML = `<div class="panel" style="text-align:center;color:var(--t3);padding:30px">No large files found.</div>`
+    return
+  }
+  document.getElementById('CON').innerHTML = `
+<div class="panel">
+  <div class="ph"><div class="pt">Large Files — ${files.length} found</div><span class="tag td">Total: ${fmtBytes(files.reduce((a,f)=>a+f.size,0))}</span></div>
+  <div style="display:grid;grid-template-columns:3fr 1fr 1fr 60px;gap:8px;padding:4px 8px;font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bd);margin-bottom:4px">
+    <span>Name</span><span>Size</span><span>Modified</span><span></span>
+  </div>
+  ${files.map(f=>`
+  <div class="fr" data-path="${f.path.replace(/"/g,'&quot;')}">
+    <div class="fi" style="background:var(--bg2)">${fileIconSVG('', 14)}</div>
+    <div style="flex:1;min-width:0">
+      <div class="fn">${f.name}</div>
+      <div class="fm">${f.path}</div>
+    </div>
+    <div class="fsz">${fmtBytes(f.size)}</div>
+    <div style="font-size:10.5px;color:var(--t3);min-width:80px">${f.mtime ? new Date(f.mtime).toLocaleDateString() : '—'}</div>
+    <button class="pb d" onclick="delFile('${f.path.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+    </button>
+  </div>`).join('')}
+</div>`
+}
+
+async function delFile(p) {
+  const r = await window.api.deleteFile(p)
+  if (r.ok) { toast('Moved to Recycle Bin'); rLarge() }
+  else toast('Error: ' + r.error)
+}
+
+// ── RAM ───────────────────────────────────────────────────────────────────────
+function procMemBytes(p, memTotal) {
+  // systeminformation reports memRss in KB (not bytes) on Windows, which
+  // previously made every process look like it used a few hundred KB total
+  // instead of realistic MB/GB figures. Convert to bytes here.
+  if (p.memRss && p.memRss > 0) return p.memRss * 1024
+  return (p.mem || 0) * memTotal / 100
+}
+async function rRAM() {
+  const data = await window.api.getRam()
+  const mem = data.mem || {}
+  const procs = (data.processes?.list || [])
+    .filter(p => p.mem > 0)
+    .sort((a,b) => b.mem - a.mem)
+    .slice(0, 12)
+  const blocks = 32, usedPct = (mem.active||0)/mem.total||0, used = Math.round(usedPct*blocks)
+  const COLS2 = ['#3D6B8A','#5B5B5B','#4A7C5A','#8A5B3D','#6B3D8A','#8A3D6B','#6B8A3D']
+
+  document.getElementById('CON').innerHTML = `
+<div class="g2">
+  <div class="panel">
+    <div class="ph"><div class="pt">Memory</div><button class="btn" onclick="boostRam(this)">⚡ Boost RAM</button></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <div class="rw">
+        ${ring(usedPct, 150, 13, 'var(--a)', 'var(--bg2)')}
+        <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+          <div style="font-size:22px;font-weight:600;color:var(--t);line-height:1">${Math.round(usedPct*100)}%</div>
+          <div style="font-size:10px;color:var(--t3)">${fmtGB(mem.active||0)} of ${fmtGB(mem.total||0)}</div>
+        </div>
+      </div>
+      <div class="rgrid">${Array.from({length:blocks},(_,i)=>`<div class="rbl" style="background:${i<used?'var(--a)':'var(--bg2)'}"></div>`).join('')}</div>
+    </div>
+    <div class="g2" style="gap:8px;margin-top:10px">
+      ${[['Active',mem.active,pct(mem.active,mem.total)],['Available',mem.available,pct(mem.available,mem.total)],['Swap Used',mem.swapused,pct(mem.swapused,mem.swaptotal)],['Cached',mem.cached||0,pct(mem.cached||0,mem.total)]].map(([l,v,p])=>`
+      <div class="met"><div class="ml">${l}</div><div class="mv" style="font-size:15px">${fmtBytes(v||0)} <span style="font-size:11px;color:var(--t3);font-weight:400">(${p}%)</span></div></div>`).join('')}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="pt">Top Memory Consumers</div></div>
+    ${procs.map((p,i)=>{
+      const bytes = procMemBytes(p, mem.total)
+      return `
+    <div class="fr">
+      <div style="width:26px;height:26px;border-radius:6px;background:${COLS2[i%COLS2.length]}22;color:${COLS2[i%COLS2.length]};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0">${(p.name||'?')[0].toUpperCase()}</div>
+      <div style="flex:1;min-width:0"><div class="fn">${p.name}</div></div>
+      <div style="flex:1;max-width:80px">${pbar(bytes/mem.total*100,COLS2[i%COLS2.length],4)}</div>
+      <div class="fsz">${fmtBytes(bytes)} <span style="color:var(--t3)">(${(bytes/mem.total*100).toFixed(1)}%)</span></div>
+    </div>`}).join('')}
+  </div>
+</div>`
+}
+
+async function setupElevated(btn) {
+  const original = btn.textContent
+  btn.disabled = true
+  btn.textContent = 'Waiting for approval…'
+  try {
+    const res = await window.api.setupElevatedHelper()
+    if (res.ok) {
+      toast(res.alreadySetup ? 'Admin access was already set up' : 'Admin access set up — this will only ask once')
+      await rSettings()
+    } else {
+      toast(res.error || 'Setup was cancelled')
+      btn.disabled = false
+      btn.textContent = original
+    }
+  } catch (e) {
+    toast('Setup failed')
+    btn.disabled = false
+    btn.textContent = original
+  }
+}
+
+async function boostRam(btn) {
+  const original = btn.textContent
+  btn.disabled = true
+  btn.textContent = 'Boosting…'
+  try {
+    const res = await window.api.boostRam()
+    if (res.ok) {
+      toast(res.freedBytes ? `Freed up ${fmtBytes(res.freedBytes)} of RAM` : 'RAM boosted')
+      await rRAM()
+    } else {
+      toast(res.error || 'RAM boost is not supported on this system')
+    }
+  } catch (e) {
+    toast('RAM boost failed')
+  } finally {
+    btn.disabled = false
+    btn.textContent = original
+  }
+}
+
+// ── CPU ───────────────────────────────────────────────────────────────────────
+async function rCPU() {
+  const data = await window.api.getCpu()
+  const cpu = data.cpu || {}
+  const load = data.load || {}
+  const temp = data.temp || {}
+  const cores = load.cpus || []
+
+  document.getElementById('CON').innerHTML = `
+<div class="g2">
+  <div class="panel">
+    <div class="ph"><div class="pt">Processor</div></div>
+    ${[['Name', cpu.brand||'—'],['Cores', `${cpu.cores||'—'} cores / ${cpu.physicalCores||'—'} physical`],
+       ['Speed', `${cpu.speed||'—'} GHz (max ${cpu.speedMax||'—'} GHz)`],
+       ['Architecture', cpu.vendor||'—'],
+       ['Temperature', (temp.main!=null && temp.main>0) ? temp.main.toFixed(1)+'°C' : 'Not exposed by this device'],
+       ['Current Load', (load.currentLoad||0).toFixed(1)+'%'],
+    ].map(([l,v])=>`
+    <div class="srow">
+      <div style="font-size:12.5px;color:var(--t);font-weight:500">${l}</div>
+      <span style="font-size:12.5px;color:var(--t2)">${v}</span>
+    </div>`).join('')}
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="pt">Overall Load</div></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <div class="rw">
+        ${ring((load.currentLoad||0)/100, 130, 12, 'var(--a)', 'var(--bg2)')}
+        <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+          <div style="font-size:24px;font-weight:600;color:var(--t);line-height:1">${(load.currentLoad||0).toFixed(0)}%</div>
+          <div style="font-size:10px;color:var(--t3)">total</div>
+        </div>
+      </div>
+    </div>
+    <div class="g2" style="gap:8px;margin-top:10px">
+      <div class="met"><div class="ml">User</div><div class="mv" style="font-size:16px">${(load.currentLoadUser||0).toFixed(0)}%</div></div>
+      <div class="met"><div class="ml">System</div><div class="mv" style="font-size:16px">${(load.currentLoadSystem||0).toFixed(0)}%</div></div>
+    </div>
+  </div>
+</div>
+${cores.length ? `<div class="panel">
+  <div class="ph"><div class="pt">Core Load</div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">
+    ${cores.map((c,i)=>`
+    <div class="met">
+      <div class="ml">Core ${i}</div>
+      ${pbar(c.load||0,'var(--a)',6)}
+      <div style="font-size:12px;font-weight:500;color:var(--t);margin-top:4px">${(c.load||0).toFixed(0)}%</div>
+    </div>`).join('')}
+  </div>
+</div>` : ''}
+`
+}
+
+// ── NETWORK ───────────────────────────────────────────────────────────────────
+function speedGauge(id, label, valueBps, maxBps, col) {
+  const p = Math.min(1, valueBps / maxBps)
+  const mbps = (valueBps * 8 / 1e6)
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+    <div class="rw">${ring(p, 120, 10, col, 'var(--bg2)')}
+      <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+        <div style="font-size:18px;font-weight:600;color:var(--t);line-height:1">${mbps.toFixed(1)}</div>
+        <div style="font-size:9px;color:var(--t3)">Mbps</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--t2);font-weight:500">${label}</div>
+    <div style="font-size:10px;color:var(--t3)">${fmtBytes(valueBps)}/s</div>
+  </div>`
+}
+// ── GPU ───────────────────────────────────────────────────────────────────────
+async function rGPU() {
+  const data = await window.api.getGpu()
+  const controllers = data.controllers || []
+  const setup = await window.api.isElevatedSetup()
+
+  if (!controllers.length) {
+    document.getElementById('CON').innerHTML = `<div class="panel"><div class="ph"><div class="pt">GPU</div></div>
+      <div style="padding:24px;color:var(--t3);text-align:center">No graphics controllers detected.</div></div>`
+    return
+  }
+
+  document.getElementById('CON').innerHTML = `
+<div class="g2">
+  ${controllers.map(c => {
+    const usagePct = c.utilizationGpu != null ? c.utilizationGpu : null
+    const tempOk = c.temperatureGpu != null
+    const memPct = (c.memoryUsed != null && c.memoryTotal) ? (c.memoryUsed / c.memoryTotal * 100) : null
+    return `
+  <div class="panel">
+    <div class="ph">
+      <div class="pt">${c.model}</div>
+      <span class="tag ${c.kind==='dedicated'?'ta':'tg'}">${c.kind === 'dedicated' ? 'Dedicated' : 'Integrated'}</span>
+    </div>
+    <div style="display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:10px">
+      <div class="rw" style="flex-shrink:0">
+        ${ring(usagePct != null ? usagePct/100 : 0, 110, 9, 'var(--a)', 'var(--bg2)')}
+        <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+          <div style="font-size:16px;font-weight:600;color:var(--t);line-height:1">${usagePct != null ? usagePct.toFixed(0)+'%' : '—'}</div>
+          <div style="font-size:10px;color:var(--t3);margin-top:2px">Usage</div>
+        </div>
+      </div>
+      <div class="rw" style="flex-shrink:0">
+        ${ring(tempOk ? Math.min(1, c.temperatureGpu/100) : 0, 110, 9, tempOk && c.temperatureGpu>80 ? 'var(--d)' : 'var(--g)', 'var(--bg2)')}
+        <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+          <div style="font-size:16px;font-weight:600;color:var(--t);line-height:1">${tempOk ? c.temperatureGpu.toFixed(0)+'°C' : '—'}</div>
+          <div style="font-size:10px;color:var(--t3);margin-top:2px">Temperature</div>
+        </div>
+      </div>
+    </div>
+    <div class="g2" style="gap:8px">
+      <div class="met"><div class="ml">Vendor</div><div class="mv" style="font-size:13px">${c.vendor}</div></div>
+      <div class="met"><div class="ml">VRAM</div><div class="mv" style="font-size:13px">${c.memoryTotal ? fmtBytes(c.memoryTotal) : (c.vram ? c.vram+' MB' : '—')}</div></div>
+      ${memPct != null ? `<div class="met" style="grid-column:1/-1"><div class="ml">Memory Used</div><div class="mv" style="font-size:13px">${fmtBytes(c.memoryUsed)} <span style="color:var(--t3);font-weight:400">(${memPct.toFixed(0)}%)</span></div></div>` : ''}
+    </div>
+    ${(!tempOk || usagePct == null) ? `<div style="font-size:11px;color:var(--t3);margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)">
+      ${!setup.ok ? `Some ${c.kind} GPU sensors need one-time admin access. <a href="#" onclick="nav('settings',null);return false" style="color:var(--a)">Set it up in Settings</a>.` : `This sensor isn't exposed by the GPU driver on this device.`}
+    </div>` : ''}
+  </div>`}).join('')}
+</div>`
+}
+
+async function rNetwork() {
+  const [data, ping] = await Promise.all([window.api.getNetwork(), window.api.getPing()])
+  const stats = data.stats || []
+  const ifaces = data.ifaces || []
+  const s = stats[0] || {}
+  const rx = s.rx_sec || 0, tx = s.tx_sec || 0
+  // Scale gauges to whichever is bigger (min 5 MB/s so idle looks calm, not maxed)
+  const maxBps = Math.max(rx, tx, 5 * 1024 * 1024)
+
+  document.getElementById('CON').innerHTML = `
+<div class="panel">
+  <div class="ph"><div class="pt">Speed</div><div style="display:flex;gap:8px"><button class="btn" onclick="runSpeedTest(this)">⚡ Speed Test</button><button class="btn sm" onclick="refreshPage()">↻</button></div></div>
+  <div style="display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:16px" id="speed-test-results">
+    ${speedGauge('dl','Download',rx,maxBps,'#3D6B8A')}
+    ${speedGauge('ul','Upload',tx,maxBps,'#8A5B3D')}
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <div class="rw">${ring(ping.ms!=null ? Math.min(1, ping.ms/200) : 0, 120, 10, ping.ms!=null && ping.ms<80 ? 'var(--g)' : (ping.ms!=null && ping.ms<200 ? 'var(--w)' : 'var(--d)'), 'var(--bg2)')}
+        <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+          <div style="font-size:18px;font-weight:600;color:var(--t);line-height:1">${ping.ms!=null?ping.ms:'—'}</div>
+          <div style="font-size:9px;color:var(--t3)">ms</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--t2);font-weight:500">Ping</div>
+      <div style="font-size:10px;color:var(--t3)">${ping.ms!=null ? 'to 8.8.8.8' : 'unreachable'}</div>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <div class="ph"><div class="pt">Network Interfaces</div></div>
+  ${ifaces.filter(i=>i.ip4).map(i=>`
+  <div class="fr">
+    <div class="fi" style="background:var(--bg2);color:var(--t2)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div class="fn">${i.iface} ${i.default?'<span class="tag ta" style="font-size:9px;padding:1px 5px;margin-left:4px">default</span>':''}</div>
+      <div class="fm">${i.ip4} · ${i.type||'—'} · ${i.speed ? i.speed+'Mbps' : '—'}</div>
+    </div>
+    <span class="tag ${i.operstate==='up'?'tg':'td'}">${i.operstate}</span>
+  </div>`).join('')}
+</div>
+<div class="panel">
+  <div class="ph"><div class="pt">Totals</div></div>
+  <div class="g4">
+    ${[
+      ['↓ Received', fmtBytes(s.rx_bytes||0)],
+      ['↑ Sent', fmtBytes(s.tx_bytes||0)],
+      ['Errors RX', s.rx_errors||0],
+      ['Errors TX', s.tx_errors||0],
+    ].map(([l,v])=>`<div class="met"><div class="ml">${l}</div><div class="mv" style="font-size:13px">${v}</div></div>`).join('')}
+  </div>
+</div>`
+}
+
+async function runSpeedTest(btn) {
+  const original = btn.innerHTML
+  btn.disabled = true
+  btn.innerHTML = '<span class="spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span> Testing…'
+  
+  try {
+    const [res, ping] = await Promise.all([window.api.runSpeedTest(), window.api.getPing()])
+    if (res.ok) {
+      const container = document.getElementById('speed-test-results')
+      if (container) {
+        const maxBps = Math.max(res.dl, res.ul, 5 * 1024 * 1024)
+        container.innerHTML = `
+          ${speedGauge('dl','Max Download',res.dl,maxBps,'#3D6B8A')}
+          ${speedGauge('ul','Max Upload',res.ul,maxBps,'#8A5B3D')}
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+            <div class="rw">${ring(ping.ms!=null ? Math.min(1, ping.ms/200) : 0, 120, 10, ping.ms!=null && ping.ms<80 ? 'var(--g)' : (ping.ms!=null && ping.ms<200 ? 'var(--w)' : 'var(--d)'), 'var(--bg2)')}
+              <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+                <div style="font-size:18px;font-weight:600;color:var(--t);line-height:1">${ping.ms!=null?ping.ms:'—'}</div>
+                <div style="font-size:9px;color:var(--t3)">ms</div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--t2);font-weight:500">Ping</div>
+            <div style="font-size:10px;color:var(--t3)">${ping.ms!=null ? 'to 8.8.8.8' : 'unreachable'}</div>
+          </div>
+        `
+      }
+      toast('Speed test completed')
+    } else {
+      toast('Speed test failed: ' + res.error)
+    }
+  } catch (e) { toast('Error: ' + e.message) }
+  btn.disabled = false
+  btn.innerHTML = original
+}
+
+// ── PROCESSES ─────────────────────────────────────────────────────────────────
+let procSortKey = 'cpu'
+async function rProcesses() {
+  const data = await window.api.getRam()
+  const mem = data.mem || {}
+  const all = (data.processes?.list || [])
+  const list = all.slice().sort((a,b) => {
+    if (procSortKey === 'mem') return procMemBytes(b, mem.total) - procMemBytes(a, mem.total)
+    return (b.cpu||0) - (a.cpu||0)
+  }).slice(0, 60)
+
+  document.getElementById('CON').innerHTML = `
+<div class="panel">
+  <div class="ph">
+    <div class="pt">${all.length} Processes</div>
+    <div style="display:flex;gap:6px">
+      <button class="btn ${procSortKey==='cpu'?'ac':''} sm" onclick="procSortKey='cpu';rProcesses()">Sort by CPU</button>
+      <button class="btn ${procSortKey==='mem'?'ac':''} sm" onclick="procSortKey='mem';rProcesses()">Sort by Memory</button>
+      <button class="btn sm" onclick="refreshPage()">↻</button>
+    </div>
+  </div>
+  <div style="display:flex;font-size:10px;color:var(--t3);padding:0 4px 6px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">
+    <div style="flex:1">Name</div>
+    <div style="width:70px;text-align:right">PID</div>
+    <div style="width:70px;text-align:right">CPU %</div>
+    <div style="width:110px;text-align:right">Memory</div>
+  </div>
+  ${list.map(p => {
+    const bytes = procMemBytes(p, mem.total)
+    return `
+  <div class="fr" style="padding:5px 4px">
+    <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px">
+      <div style="width:20px;height:20px;border-radius:5px;background:var(--bg2);color:var(--t2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0">${(p.name||'?')[0].toUpperCase()}</div>
+      <div class="fn">${p.name||'—'}</div>
+    </div>
+    <div style="width:70px;text-align:right;font-size:11.5px;color:var(--t3)">${p.pid ?? '—'}</div>
+    <div style="width:70px;text-align:right;font-size:11.5px;color:${(p.cpu||0)>50?'var(--d)':'var(--t2)'}">${(p.cpu||0).toFixed(1)}%</div>
+    <div style="width:110px;text-align:right;font-size:11.5px;color:var(--t2)">${fmtBytes(bytes)}</div>
+  </div>`}).join('')}
+</div>`
+}
+
+// ── STARTUP ───────────────────────────────────────────────────────────────────
+async function rStartup() {
+  const data = await window.api.getStartup()
+  const list = data.list || []
+  document.getElementById('CON').innerHTML = `
+<div class="panel">
+  <div class="ph"><div class="pt">Startup Programs</div><span class="tag ta">${list.length} found</span></div>
+  ${list.length ? list.map(a=>`
+  <div class="fr">
+    <div style="width:28px;height:28px;border-radius:7px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--t2);flex-shrink:0">${(a.name||'?')[0].toUpperCase()}</div>
+    <div style="flex:1;min-width:0">
+      <div class="fn">${a.name}</div>
+      <div class="fm">${a.location||''}</div>
+    </div>
+  </div>`).join('')
+  : `<div style="color:var(--t3);font-size:13px;padding:10px 0">No startup programs found via WMI. Run as admin for full list.</div>`}
+</div>`
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────────
+async function rSettings() {
+  const gl = curGlass, th = curTheme
+  const elevated = await window.api.isElevatedSetup()
+  const themeCards = [
+    {id:'default', l:'Default', p:'linear-gradient(135deg,#F0EEEB,#E5E3DF)'},
+    {id:'mono', l:'Monochrome', p:'linear-gradient(135deg,#F4F4F4,#D8D8D8)'},
+  ]
+  const glassCards = [
+    {id:'none', l:'Solid', p:'var(--bg2)', desc:'Normal opaque window'},
+    {id:'glass', l:'Glass', p:'linear-gradient(135deg,rgba(255,255,255,.7),rgba(240,238,235,.5))', desc:'Mica blur — Windows 11'},
+    {id:'liquid', l:'Liquid Glass', p:'linear-gradient(135deg,rgba(255,255,255,.45),rgba(235,232,228,.25))', desc:'Acrylic — deepest blur'},
+  ]
+  document.getElementById('CON').innerHTML = `
+<div class="g2">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <div class="ph"><div class="pt">Color Theme</div></div>
+      <div class="tbox" style="grid-template-columns:1fr 1fr">
+        ${themeCards.map(t=>`
+        <div class="tcard ${th===t.id?'act':''}" id="th-${t.id}" onclick="applyTheme('${t.id}')">
+          <div class="tpv" style="background:${t.p}"></div>
+          ${t.l}
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div class="pt">Window Transparency</div></div>
+      <div style="font-size:11.5px;color:var(--t3);margin-bottom:10px">Requires Windows 10/11. Glass and Liquid Glass show your desktop and other apps behind the window.</div>
+      <div class="tbox" style="grid-template-columns:1fr 1fr 1fr">
+        ${glassCards.map(g=>`
+        <div class="tcard ${gl===g.id?'act':''}" id="gl-${g.id}" onclick="applyGlass('${g.id}')">
+          <div class="tpv" style="background:${g.p};border:1px solid var(--bd)"></div>
+          <div style="font-weight:600">${g.l}</div>
+          <div style="font-size:10px;color:var(--t3);margin-top:2px">${g.desc}</div>
+        </div>`).join('')}
+      </div>
+      <div style="margin-top:10px;padding:10px;background:var(--s2);border-radius:var(--r2);border:1px solid var(--bd);font-size:11.5px;color:var(--t2)">
+        <strong>Note:</strong> Changing transparency restarts the window (your position and size are preserved). Glass/Liquid Glass reveal whatever is behind the StorageOS window on your screen — your desktop wallpaper or other open apps.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div class="pt">Admin Access</div></div>
+      <div style="font-size:11.5px;color:var(--t3);margin-bottom:10px">
+        Some features — trimming other apps' memory during RAM Boost, deleting protected junk folders, and reading certain CPU/GPU temperature sensors — need administrator rights on Windows.
+        Set this up once and StorageOS won't need to ask again.
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <span class="tag ${elevated.ok?'tg':'td'}">${elevated.ok ? '✓ Admin access enabled' : 'Not set up yet'}</span>
+        ${elevated.ok
+          ? ''
+          : `<button class="btn ac" onclick="setupElevated(this)">Set up one-time admin access</button>`}
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <div class="ph"><div class="pt">Appearance</div></div>
+      ${[
+        {l:'Compact sidebar',s:'Collapse sidebar to icons only',id:'compact'},
+      ].map((r,i)=>`
+      <div class="srow">
+        <div><div style="font-size:13px;color:var(--t);font-weight:500">${r.l}</div><div style="font-size:11px;color:var(--t3)">${r.s}</div></div>
+        <button class="tog ${!sbOpen?'on':''}" id="pref${i}" onclick="toggleSB();this.classList.toggle('on')"><div class="tok"></div></button>
+      </div>`).join('')}
+    </div>
+    <div class="panel">
+      <div class="pt" style="margin-bottom:10px">About</div>
+      ${[{l:'Version',v:'1.0.0'},{l:'Engine','v':'Electron + Node.js'}].map(r=>`
+      <div class="srow">
+        <div style="font-size:13px;color:var(--t);font-weight:500">${r.l}</div>
+        <span style="font-size:13px;color:var(--t2)">${r.v}</span>
+      </div>`).join('')}
+      
+      <div style="margin-top:14px;padding:12px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:var(--a);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;">SD</div>
+          <div>
+            <div style="font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:0.5px;font-weight:700;">Developer</div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--t);">SoamyaDevelops</div>
+          </div>
+        </div>
+        <button class="btn ac sm" onclick="window.api.openExternal('https://github.com/SoamyaDevelops')" style="justify-content:center;font-weight:600;padding:6px 12px;margin-top:4px;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          See more from Creator
+        </button>
+      </div>
+    </div>
+  </div>
+</div>`
+}
+
+function applyTheme(id) {
+  curTheme = id
+  document.body.classList.remove('mono')
+  if (id === 'mono') document.body.classList.add('mono')
+  // Reapply glass so combined class is correct
+  applyGlass(curGlass, true)
+  document.querySelectorAll('[id^="th-"]').forEach(el => el.classList.toggle('act', el.id === 'th-'+id))
+  toast('Theme: ' + id)
+}
+
+function applyGlass(id, skipRestart = false) {
+  curGlass = id
+  document.querySelectorAll('[id^="gl-"]').forEach(el => el.classList.toggle('act', el.id === 'gl-'+id))
+  if (!skipRestart) {
+    // Tell main process to rebuild window with new transparency
+    window.api.setTransparency(id)
+    // Apply CSS class locally for immediate visual feedback while window restarts
+    document.body.classList.remove('glass','liquid')
+    if (id === 'glass') document.body.classList.add('glass')
+    if (id === 'liquid') document.body.classList.add('liquid')
+    toast('Applying ' + id + ' transparency…')
+  }
+}
+
+// ── Context menu (file ops) ──────────────────────────────────────────────────
+document.addEventListener('contextmenu', e => {
+  const fr = e.target.closest('.fr')
+  if (!fr) { document.getElementById('CTX').style.display='none'; return }
+  const p = fr.dataset.path || (selectedFile && selectedFile.path)
+  if (!p) return
+  e.preventDefault()
+  ctxTarget = p
+  const m = document.getElementById('CTX')
+  m.style.display = 'block'
+  let x = e.clientX, y = e.clientY
+  if (x+170 > window.innerWidth) x = window.innerWidth-175
+  if (y+120 > window.innerHeight) y = window.innerHeight-125
+  m.style.left = x+'px'; m.style.top = y+'px'
+})
+document.addEventListener('click', () => document.getElementById('CTX').style.display='none')
+
+document.getElementById('ctx-open').addEventListener('click', () => {
+  if (ctxTarget) window.api.openPath(ctxTarget)
+})
+document.getElementById('ctx-explorer').addEventListener('click', () => {
+  if (ctxTarget) window.api.showInExplorer(ctxTarget)
+})
+document.getElementById('ctx-delete').addEventListener('click', async () => {
+  if (!ctxTarget) return
+  const r = await window.api.deleteFile(ctxTarget)
+  if (r.ok) { toast('Moved to Recycle Bin'); render(curPage) }
+  else toast('Error: ' + r.error)
+})
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+window.api.onTransparencyMode(mode => {
+  document.body.classList.remove('glass','liquid')
+  if (mode === 'glass') document.body.classList.add('glass')
+  if (mode === 'liquid') document.body.classList.add('liquid')
+  curGlass = mode
+})
+
+window.api.onOpenFolderArg(path => {
+  nav('explorer', null)
+  openDir(path)
+})
+
+nav('overview', document.querySelector('.ni'))
+</script>
+</body>
+</html>

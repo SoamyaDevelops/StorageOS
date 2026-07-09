@@ -1,0 +1,33 @@
+{
+  "name": "storageos",
+  "version": "1.0.0",
+  "description": "StorageOS - Windows Storage Manager",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "pack": "electron-builder --dir"
+  },
+  "build": {
+    "appId": "com.storageos.app",
+    "productName": "StorageOS",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh"
+    },
+    "files": ["**/*", "!node_modules/.cache"],
+    "directories": { "output": "dist" }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "dependencies": {
+    "systeminformation": "^5.22.0"
+  }
+}
