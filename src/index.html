@@ -17,11 +17,15 @@
   --w:#A85C14;--wb:#FEF0DC;
   --g:#1C7A3C;--gb:#E4F5EC;
   --bd:rgba(0,0,0,0.08);--bd2:rgba(0,0,0,0.14);
-  --r:10px;--r2:7px;--sw:220px;
+  --r:14px;--r2:10px;--sw:220px;
   --sh:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.04);
   --tr:0.15s ease;
   --blur:0px;--glass-bg:var(--bg);--glass-s:var(--s);
   --titlebar-drag:32px;
+  --svg-a:var(--a);
+  --svg-g:var(--g);
+  --svg-d:var(--d);
+  --svg-w:var(--w);
 }
 
 /* ── Themes ── */
@@ -34,34 +38,119 @@ body.mono{
   --w:#7A4500;--wb:#FEF4E4;
   --g:#115C28;--gb:#E8F5ED;
   --bd:rgba(0,0,0,0.10);
+  --svg-a:var(--a);
+  --svg-g:var(--g);
+  --svg-d:var(--d);
+  --svg-w:var(--w);
 }
+body.dark{
+  --bg:#141412;--bg2:#21201D;--bg3:#2F2D2A;
+  --s:#1C1A18;--s2:#252320;
+  --t:#F5F4F0;--t2:#B2AEA7;--t3:#7C7872;
+  --a:#7C62FF;--a2:#9680FF;--ab:rgba(124,98,255,0.15);
+  --d:#E04545;--db:rgba(224,69,69,0.15);
+  --w:#D98026;--wb:rgba(217,128,38,0.15);
+  --g:#2BB35C;--gb:rgba(43,179,92,0.15);
+  --bd:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.15);
+  --svg-a:var(--a);
+  --svg-g:var(--g);
+  --svg-d:var(--d);
+  --svg-w:var(--w);
+}
+
+/* Glass variables (Default and Monochrome themes) */
 body.glass{
-  --glass-bg:rgba(255,255,255,0.35);
-  --glass-s:rgba(255,255,255,0.55);
-  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(255,255,255,0.40);
-  --bd:rgba(255,255,255,0.6);--bd2:rgba(255,255,255,0.8);
-  --blur:28px;
-  --sh:0 8px 32px rgba(0,0,0,0.10),inset 0 1px 0 rgba(255,255,255,0.8);
-}
-body.glass.mono{
-  --glass-bg:rgba(255,255,255,0.40);
-  --glass-s:rgba(255,255,255,0.60);
+  background: 
+    radial-gradient(circle at 10% 20%, rgba(196, 213, 255, 0.4) 0%, transparent 60%),
+    radial-gradient(circle at 90% 10%, rgba(220, 204, 255, 0.3) 0%, transparent 60%),
+    radial-gradient(circle at 90% 90%, rgba(255, 210, 235, 0.4) 0%, transparent 60%),
+    radial-gradient(circle at 10% 90%, rgba(210, 245, 255, 0.3) 0%, transparent 60%),
+    rgba(233, 237, 248, 0.25);
+  --glass-bg:rgba(255,255,255,0.22);
+  --glass-s:linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.25) 50%, rgba(255, 255, 255, 0.15) 100%);
+  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(255,255,255,0.22);
+  --bd:rgba(255,255,255,0.28);--bd2:rgba(255,255,255,0.40);
+  --t:#1F1E24;--t2:#484752;--t3:#6F6D7B;
+  --blur:30px;
+  --sh:0 8px 32px rgba(31, 38, 135, 0.05), inset 0 1px 0 rgba(255,255,255,0.45);
+  --svg-a:url(#accentRingGrad);
+  --svg-g:url(#greenRingGrad);
+  --svg-d:url(#redRingGrad);
+  --svg-w:url(#orangeRingGrad);
 }
 body.liquid{
-  --glass-bg:rgba(255,255,255,0.15);
-  --glass-s:rgba(255,255,255,0.35);
-  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(255,255,255,0.20);
-  --bd:rgba(255,255,255,0.7);--bd2:rgba(255,255,255,0.9);
-  --blur:48px;
-  --sh:0 16px 48px rgba(0,0,0,0.08),inset 0 2px 0 rgba(255,255,255,0.9),inset 0 -1px 0 rgba(255,255,255,0.3);
+  background: 
+    radial-gradient(circle at 10% 20%, rgba(196, 213, 255, 0.5) 0%, transparent 60%),
+    radial-gradient(circle at 90% 10%, rgba(220, 204, 255, 0.4) 0%, transparent 60%),
+    radial-gradient(circle at 90% 90%, rgba(255, 210, 235, 0.5) 0%, transparent 60%),
+    radial-gradient(circle at 10% 90%, rgba(210, 245, 255, 0.4) 0%, transparent 60%),
+    rgba(228, 233, 245, 0.15);
+  --glass-bg:rgba(255,255,255,0.12);
+  --glass-s:linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.15) 50%, rgba(255, 255, 255, 0.08) 100%);
+  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(255,255,255,0.14);
+  --bd:rgba(255,255,255,0.20);--bd2:rgba(255,255,255,0.30);
+  --t:#1F1E24;--t2:#484752;--t3:#6F6D7B;
+  --blur:40px;
+  --sh:0 16px 40px rgba(31, 38, 135, 0.06), inset 0 1px 0 rgba(255,255,255,0.35);
+  --svg-a:url(#accentRingGrad);
+  --svg-g:url(#greenRingGrad);
+  --svg-d:url(#redRingGrad);
+  --svg-w:url(#orangeRingGrad);
 }
-body.liquid.mono{
-  --glass-bg:rgba(255,255,255,0.20);
-  --glass-s:rgba(255,255,255,0.40);
+
+/* Glass variables (Dark theme) */
+body.dark.glass{
+  background: 
+    radial-gradient(circle at 15% 15%, rgba(60, 80, 150, 0.45) 0%, transparent 60%),
+    radial-gradient(circle at 85% 15%, rgba(85, 60, 150, 0.45) 0%, transparent 60%),
+    radial-gradient(circle at 85% 85%, rgba(120, 60, 90, 0.45) 0%, transparent 60%),
+    radial-gradient(circle at 15% 85%, rgba(60, 100, 130, 0.45) 0%, transparent 60%),
+    rgba(14, 14, 18, 0.45);
+  --glass-bg:rgba(20,20,25,0.55);
+  --glass-s:linear-gradient(135deg, rgba(35, 35, 40, 0.65) 0%, rgba(25, 25, 30, 0.50) 50%, rgba(18, 18, 22, 0.45) 100%);
+  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(40,40,45,0.40);
+  --bd:rgba(255,255,255,0.12);--bd2:rgba(255,255,255,0.22);
+  --t:#FFFFFF;--t2:#D1CFCF;--t3:#A8A6A6;
+  --blur:30px;
+  --sh:0 8px 32px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255,255,255,0.08);
+  --svg-a:url(#accentRingGrad);
+  --svg-g:url(#greenRingGrad);
+  --svg-d:url(#redRingGrad);
+  --svg-w:url(#orangeRingGrad);
+}
+body.dark.liquid{
+  background: 
+    radial-gradient(circle at 15% 15%, rgba(60, 80, 150, 0.50) 0%, transparent 65%),
+    radial-gradient(circle at 85% 15%, rgba(85, 60, 150, 0.50) 0%, transparent 65%),
+    radial-gradient(circle at 85% 85%, rgba(120, 60, 90, 0.50) 0%, transparent 65%),
+    radial-gradient(circle at 15% 85%, rgba(60, 100, 130, 0.50) 0%, transparent 65%),
+    rgba(10, 10, 13, 0.25);
+  --glass-bg:rgba(12,12,16,0.35);
+  --glass-s:linear-gradient(135deg, rgba(30, 30, 35, 0.45) 0%, rgba(20, 20, 25, 0.32) 50%, rgba(12, 12, 16, 0.28) 100%);
+  --bg:var(--glass-bg);--s:var(--glass-s);--s2:rgba(32,32,40,0.22);
+  --bd:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.15);
+  --t:#FFFFFF;--t2:#D1CFCF;--t3:#A8A6A6;
+  --blur:40px;
+  --sh:0 16px 40px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255,255,255,0.06);
+  --svg-a:url(#accentRingGrad);
+  --svg-g:url(#greenRingGrad);
+  --svg-d:url(#redRingGrad);
+  --svg-w:url(#orangeRingGrad);
 }
 
 html,body{height:100%;overflow:hidden;font-family:var(--ff);font-size:13px;color:var(--t);line-height:1.5}
 body{background:var(--bg);transition:background .2s,color .2s}
+
+/* Subtle frosted noise grain overlay */
+body.glass::before, body.liquid::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  opacity: 0.035;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  z-index: 9999;
+}
 
 /* ── Titlebar (frameless window drag) ── */
 .titlebar{
@@ -557,6 +646,30 @@ body{background:var(--bg);transition:background .2s,color .2s}
       <stop offset="0%" stop-color="#00F0FF" />
       <stop offset="100%" stop-color="#FF007F" />
     </linearGradient>
+
+    <!-- Accent Ring Gradient (Storage/Memory/CPU rings) -->
+    <linearGradient id="accentRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A594FF" />
+      <stop offset="100%" stop-color="#6350CC" />
+    </linearGradient>
+
+    <!-- Success Ring Gradient (Green) -->
+    <linearGradient id="greenRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2ECC71" />
+      <stop offset="100%" stop-color="#27AE60" />
+    </linearGradient>
+
+    <!-- Warning Ring Gradient (Orange) -->
+    <linearGradient id="orangeRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F39C12" />
+      <stop offset="100%" stop-color="#D35400" />
+    </linearGradient>
+
+    <!-- Danger Ring Gradient (Red) -->
+    <linearGradient id="redRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E74C3C" />
+      <stop offset="100%" stop-color="#C0392B" />
+    </linearGradient>
   </defs>
 </svg>
 
@@ -740,8 +853,13 @@ let curPath = null
 let selectedFile = null
 let ctxTarget = null
 let toastTimer = null
-let curTheme = 'default'   // 'default' | 'mono'
+let curTheme = localStorage.getItem('storageos-theme') || 'default'
 let curGlass = 'none'      // 'none' | 'glass' | 'liquid'
+
+// Apply saved theme class immediately on script load
+document.body.classList.remove('mono', 'dark')
+if (curTheme === 'mono') document.body.classList.add('mono')
+if (curTheme === 'dark') document.body.classList.add('dark')
 
 // Cache real data so we don't refetch constantly
 let cache = {}
@@ -809,7 +927,12 @@ function nav(pg, el) {
   document.getElementById('TSUB').textContent = m.s
   render(pg)
 }
-function refreshPage() { render(curPage) }
+async function refreshPage() {
+  if (curPage === 'junk') {
+    await window.api.clearJunkCache()
+  }
+  render(curPage)
+}
 function toggleSB() {
   sbOpen = !sbOpen
   document.getElementById('SB').classList.toggle('col', !sbOpen)
@@ -882,13 +1005,14 @@ async function rOverview() {
   const drives = fs.filter(d => d.size > 0)
   const COLS = ['#5B5B5B','#3D6B8A','#4A7C5A','#8A5B3D','#6B3D8A']
 
+  if (curPage !== 'overview') return
   document.getElementById('CON').innerHTML = `
 <div class="g2">
   <div class="panel">
     <div class="ph"><div class="pt">Storage</div></div>
     <div style="display:flex;align-items:center;gap:18px">
       <div class="rw" style="flex-shrink:0">
-        ${ring(usedDisk/totalDisk||0, 140, 12, 'var(--a)', 'var(--bg2)')}
+        ${ring(usedDisk/totalDisk||0, 140, 12, 'var(--svg-a)', 'var(--bg2)')}
         <div class="rc">
           <div style="font-size:22px;font-weight:600;color:var(--t);line-height:1">${pct(usedDisk,totalDisk)}%</div>
           <div style="font-size:10px;color:var(--t3)">used</div>
@@ -913,7 +1037,7 @@ async function rOverview() {
     <div class="ph"><div class="pt">Memory</div></div>
     <div style="display:flex;align-items:center;gap:18px">
       <div class="rw" style="flex-shrink:0">
-        ${ring(mem.active/mem.total||0, 140, 12, 'var(--a)', 'var(--bg2)')}
+        ${ring(mem.active/mem.total||0, 140, 12, 'var(--svg-a)', 'var(--bg2)')}
         <div class="rc">
           <div style="font-size:22px;font-weight:600;color:var(--t);line-height:1">${pct(mem.active,mem.total)}%</div>
           <div style="font-size:10px;color:var(--t3)">active</div>
@@ -955,6 +1079,7 @@ async function rDisks() {
   const fs = data.fsSize || []
   const layout = data.diskLayout || []
   const COLS = ['#5B5B5B','#3D6B8A','#4A7C5A','#8A5B3D','#6B3D8A']
+  if (curPage !== 'disks') return
   document.getElementById('CON').innerHTML = `
 <div class="g2">
   ${fs.filter(d=>d.size>0).map((d,i)=>`
@@ -1348,20 +1473,27 @@ async function rJunk() {
   const badge = document.getElementById('junk-badge')
   if (badge) badge.textContent = fmtBytes(total)
 
+  if (curPage !== 'junk') return
   document.getElementById('CON').innerHTML = `
 <div class="panel">
   <div style="display:flex;align-items:center;gap:14px">
     <div class="rw">
-      ${ring(total/(total+1)||0.99, 72, 8, 'var(--d)', 'var(--bg2)')}
+      ${ring(total/(total+1)||0.99, 72, 8, 'var(--svg-d)', 'var(--bg2)')}
     </div>
     <div style="flex:1">
       <div style="font-size:22px;font-weight:600;color:var(--d);letter-spacing:-.5px">${fmtBytes(total)}</div>
       <div style="font-size:12px;color:var(--t3)">${results.length} locations scanned</div>
     </div>
-    <button class="btn dn" onclick="cleanAll()" style="white-space:nowrap">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>
-      Clean All
-    </button>
+    <div style="display:flex;gap:6px">
+      <button class="btn sm" onclick="forceScanJunk(this)" style="white-space:nowrap">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:2px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Scan
+      </button>
+      <button class="btn dn" onclick="cleanAll()" style="white-space:nowrap">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>
+        Clean All
+      </button>
+    </div>
   </div>
   <div class="cprog" id="cprog">
     <div style="font-size:12px;color:var(--t);font-weight:500" id="cplbl">Cleaning…</div>
@@ -1385,6 +1517,16 @@ ${results.length === 0 ? `<div class="panel" style="text-align:center;color:var(
   <div style="font-size:14px;font-weight:500">System is clean!</div>
 </div>` : ''}`
   window._junkResults = results
+}
+
+async function forceScanJunk(btn) {
+  const original = btn.innerHTML
+  btn.disabled = true
+  btn.innerHTML = '<span class="spin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span> Scanning…'
+  await window.api.clearJunkCache()
+  await rJunk()
+  btn.disabled = false
+  btn.innerHTML = original
 }
 
 async function cleanOne(path, label) {
@@ -1470,13 +1612,14 @@ async function rRAM() {
   const blocks = 32, usedPct = (mem.active||0)/mem.total||0, used = Math.round(usedPct*blocks)
   const COLS2 = ['#3D6B8A','#5B5B5B','#4A7C5A','#8A5B3D','#6B3D8A','#8A3D6B','#6B8A3D']
 
+  if (curPage !== 'ram') return
   document.getElementById('CON').innerHTML = `
 <div class="g2">
   <div class="panel">
     <div class="ph"><div class="pt">Memory</div><button class="btn" onclick="boostRam(this)">⚡ Boost RAM</button></div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
       <div class="rw">
-        ${ring(usedPct, 150, 13, 'var(--a)', 'var(--bg2)')}
+        ${ring(usedPct, 150, 13, 'var(--svg-a)', 'var(--bg2)')}
         <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
           <div style="font-size:22px;font-weight:600;color:var(--t);line-height:1">${Math.round(usedPct*100)}%</div>
           <div style="font-size:10px;color:var(--t3)">${fmtGB(mem.active||0)} of ${fmtGB(mem.total||0)}</div>
@@ -1533,7 +1676,7 @@ async function boostRam(btn) {
     const res = await window.api.boostRam()
     if (res.ok) {
       toast(res.freedBytes ? `Freed up ${fmtBytes(res.freedBytes)} of RAM` : 'RAM boosted')
-      await rRAM()
+      setTimeout(rRAM, 1500)
     } else {
       toast(res.error || 'RAM boost is not supported on this system')
     }
@@ -1553,6 +1696,7 @@ async function rCPU() {
   const temp = data.temp || {}
   const cores = load.cpus || []
 
+  if (curPage !== 'cpu') return
   document.getElementById('CON').innerHTML = `
 <div class="g2">
   <div class="panel">
@@ -1572,7 +1716,7 @@ async function rCPU() {
     <div class="ph"><div class="pt">Overall Load</div></div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
       <div class="rw">
-        ${ring((load.currentLoad||0)/100, 130, 12, 'var(--a)', 'var(--bg2)')}
+        ${ring((load.currentLoad||0)/100, 130, 12, 'var(--svg-a)', 'var(--bg2)')}
         <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
           <div style="font-size:24px;font-weight:600;color:var(--t);line-height:1">${(load.currentLoad||0).toFixed(0)}%</div>
           <div style="font-size:10px;color:var(--t3)">total</div>
@@ -1626,6 +1770,7 @@ async function rGPU() {
     return
   }
 
+  if (curPage !== 'gpu') return
   document.getElementById('CON').innerHTML = `
 <div class="g2">
   ${controllers.map(c => {
@@ -1640,14 +1785,14 @@ async function rGPU() {
     </div>
     <div style="display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:10px">
       <div class="rw" style="flex-shrink:0">
-        ${ring(usagePct != null ? usagePct/100 : 0, 110, 9, 'var(--a)', 'var(--bg2)')}
+        ${ring(usagePct != null ? usagePct/100 : 0, 110, 9, 'var(--svg-a)', 'var(--bg2)')}
         <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
           <div style="font-size:16px;font-weight:600;color:var(--t);line-height:1">${usagePct != null ? usagePct.toFixed(0)+'%' : '—'}</div>
           <div style="font-size:10px;color:var(--t3);margin-top:2px">Usage</div>
         </div>
       </div>
       <div class="rw" style="flex-shrink:0">
-        ${ring(tempOk ? Math.min(1, c.temperatureGpu/100) : 0, 110, 9, tempOk && c.temperatureGpu>80 ? 'var(--d)' : 'var(--g)', 'var(--bg2)')}
+        ${ring(tempOk ? Math.min(1, c.temperatureGpu/100) : 0, 110, 9, tempOk && c.temperatureGpu>80 ? 'var(--svg-d)' : 'var(--svg-g)', 'var(--bg2)')}
         <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
           <div style="font-size:16px;font-weight:600;color:var(--t);line-height:1">${tempOk ? c.temperatureGpu.toFixed(0)+'°C' : '—'}</div>
           <div style="font-size:10px;color:var(--t3);margin-top:2px">Temperature</div>
@@ -1675,14 +1820,15 @@ async function rNetwork() {
   // Scale gauges to whichever is bigger (min 5 MB/s so idle looks calm, not maxed)
   const maxBps = Math.max(rx, tx, 5 * 1024 * 1024)
 
+  if (curPage !== 'network') return
   document.getElementById('CON').innerHTML = `
 <div class="panel">
   <div class="ph"><div class="pt">Speed</div><div style="display:flex;gap:8px"><button class="btn" onclick="runSpeedTest(this)">⚡ Speed Test</button><button class="btn sm" onclick="refreshPage()">↻</button></div></div>
   <div style="display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:16px" id="speed-test-results">
-    ${speedGauge('dl','Download',rx,maxBps,'#3D6B8A')}
-    ${speedGauge('ul','Upload',tx,maxBps,'#8A5B3D')}
+    ${speedGauge('dl','Download',rx,maxBps,'var(--svg-a)')}
+    ${speedGauge('ul','Upload',tx,maxBps,'var(--svg-a)')}
     <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
-      <div class="rw">${ring(ping.ms!=null ? Math.min(1, ping.ms/200) : 0, 120, 10, ping.ms!=null && ping.ms<80 ? 'var(--g)' : (ping.ms!=null && ping.ms<200 ? 'var(--w)' : 'var(--d)'), 'var(--bg2)')}
+      <div class="rw">${ring(ping.ms!=null ? Math.min(1, ping.ms/200) : 0, 120, 10, ping.ms!=null && ping.ms<80 ? 'var(--svg-g)' : (ping.ms!=null && ping.ms<200 ? 'var(--svg-w)' : 'var(--svg-d)'), 'var(--bg2)')}
         <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
           <div style="font-size:18px;font-weight:600;color:var(--t);line-height:1">${ping.ms!=null?ping.ms:'—'}</div>
           <div style="font-size:9px;color:var(--t3)">ms</div>
@@ -1732,10 +1878,10 @@ async function runSpeedTest(btn) {
       if (container) {
         const maxBps = Math.max(res.dl, res.ul, 5 * 1024 * 1024)
         container.innerHTML = `
-          ${speedGauge('dl','Max Download',res.dl,maxBps,'#3D6B8A')}
-          ${speedGauge('ul','Max Upload',res.ul,maxBps,'#8A5B3D')}
+          ${speedGauge('dl','Max Download',res.dl,maxBps,'var(--svg-a)')}
+          ${speedGauge('ul','Max Upload',res.ul,maxBps,'var(--svg-a)')}
           <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
-            <div class="rw">${ring(ping.ms!=null ? Math.min(1, ping.ms/200) : 0, 120, 10, ping.ms!=null && ping.ms<80 ? 'var(--g)' : (ping.ms!=null && ping.ms<200 ? 'var(--w)' : 'var(--d)'), 'var(--bg2)')}
+            <div class="rw">${ring(ping.ms!=null ? Math.min(1, ping.ms/200) : 0, 120, 10, ping.ms!=null && ping.ms<80 ? 'var(--svg-g)' : (ping.ms!=null && ping.ms<200 ? 'var(--svg-w)' : 'var(--svg-d)'), 'var(--bg2)')}
               <div class="rc" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
                 <div style="font-size:18px;font-weight:600;color:var(--t);line-height:1">${ping.ms!=null?ping.ms:'—'}</div>
                 <div style="font-size:9px;color:var(--t3)">ms</div>
@@ -1823,21 +1969,23 @@ async function rSettings() {
   const themeCards = [
     {id:'default', l:'Default', p:'linear-gradient(135deg,#F0EEEB,#E5E3DF)'},
     {id:'mono', l:'Monochrome', p:'linear-gradient(135deg,#F4F4F4,#D8D8D8)'},
+    {id:'dark', l:'Dark Mode', p:'linear-gradient(135deg,#232321,#151513)'},
   ]
   const glassCards = [
     {id:'none', l:'Solid', p:'var(--bg2)', desc:'Normal opaque window'},
     {id:'glass', l:'Glass', p:'linear-gradient(135deg,rgba(255,255,255,.7),rgba(240,238,235,.5))', desc:'Mica blur — Windows 11'},
     {id:'liquid', l:'Liquid Glass', p:'linear-gradient(135deg,rgba(255,255,255,.45),rgba(235,232,228,.25))', desc:'Acrylic — deepest blur'},
   ]
+  if (curPage !== 'settings') return
   document.getElementById('CON').innerHTML = `
 <div class="g2">
   <div style="display:flex;flex-direction:column;gap:12px">
     <div class="panel">
       <div class="ph"><div class="pt">Color Theme</div></div>
-      <div class="tbox" style="grid-template-columns:1fr 1fr">
+      <div class="tbox" style="grid-template-columns:1fr 1fr 1fr">
         ${themeCards.map(t=>`
         <div class="tcard ${th===t.id?'act':''}" id="th-${t.id}" onclick="applyTheme('${t.id}')">
-          <div class="tpv" style="background:${t.p}"></div>
+          <div class="tpv" style="background:${t.p};border:1px solid var(--bd)"></div>
           ${t.l}
         </div>`).join('')}
       </div>
@@ -1867,9 +2015,11 @@ async function rSettings() {
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
         <span class="tag ${elevated.ok?'tg':'td'}">${elevated.ok ? '✓ Admin access enabled' : 'Not set up yet'}</span>
-        ${elevated.ok
-          ? ''
-          : `<button class="btn ac" onclick="setupElevated(this)">Set up one-time admin access</button>`}
+        <div style="display:flex;gap:6px">
+          <button class="btn ${elevated.ok ? 'sm' : 'ac'}" onclick="setupElevated(this)">
+            ${elevated.ok ? 'Re-setup / Repair' : 'Set up one-time admin access'}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1913,8 +2063,10 @@ async function rSettings() {
 
 function applyTheme(id) {
   curTheme = id
-  document.body.classList.remove('mono')
+  localStorage.setItem('storageos-theme', id)
+  document.body.classList.remove('mono', 'dark')
   if (id === 'mono') document.body.classList.add('mono')
+  if (id === 'dark') document.body.classList.add('dark')
   // Reapply glass so combined class is correct
   applyGlass(curGlass, true)
   document.querySelectorAll('[id^="th-"]').forEach(el => el.classList.toggle('act', el.id === 'th-'+id))

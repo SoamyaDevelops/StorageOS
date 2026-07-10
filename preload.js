@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('api', {
   // Cleanup
   scanJunk: () => ipcRenderer.invoke('scan-junk'),
   cleanJunk: (path) => ipcRenderer.invoke('clean-junk', path),
+  clearJunkCache: () => ipcRenderer.invoke('clear-junk-cache'),
   scanLargeFiles: (drive) => ipcRenderer.invoke('scan-large-files', drive),
 
   // File ops

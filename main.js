@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, nativeTheme } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, dialog, nativeTheme, Tray, Menu, Notification } = require('electron')
 const path = require('path')
 const si = require('systeminformation')
 const fs = require('fs')
@@ -8,6 +8,8 @@ const https = require('https')
 
 let mainWindow
 let currentTransparency = 'none' // 'none' | 'glass' | 'liquid'
+let tray = null
+let isQuitting = false
 
 // ── One-time elevated helper (Scheduled Task) ────────────────────────────────
 // Some operations (trimming other users'/system processes' memory, deleting
@@ -21,7 +23,10 @@ const TASK_NAME = 'StorageOS-ElevatedHelper'
 const isElevatedTaskProcess = process.argv.includes('--elevated-task')
 
 function jobPaths() {
-  const dir = os.tmpdir()
+  const dir = path.join(os.homedir(), '.storageos')
+  if (!fs.existsSync(dir)) {
+    try { fs.mkdirSync(dir, { recursive: true }) } catch (_) {}
+  }
   return {
     job: path.join(dir, 'storageos-elevated-job.json'),
     result: path.join(dir, 'storageos-elevated-result.json'),
@@ -41,8 +46,8 @@ function elevatedTaskCommand() {
   // In dev, execPath is electron.exe and needs the app's entry path too.
   // In a packaged build, execPath *is* the app, so no extra arg is needed.
   return app.isPackaged
-    ? `\\"${exePath}\\" --elevated-task`
-    : `\\"${exePath}\\" \\"${app.getAppPath()}\\" --elevated-task`
+    ? `'${exePath}' --elevated-task`
+    : `'${exePath}' '${app.getAppPath()}' --elevated-task`
 }
 
 async function runElevatedJob(job, timeoutMs = 15000) {
@@ -146,6 +151,13 @@ function createWindow(transparency = 'none') {
     }
   })
 
+  win.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault()
+      win.hide()
+    }
+  })
+
   // Only clear the shared reference if this window is still the active one.
   // Prevents a race where an old window's 'closed' event fires *after* a
   // brand new window has already been created (e.g. during transparency
@@ -155,14 +167,50 @@ function createWindow(transparency = 'none') {
   return win
 }
 
+function createTray() {
+  if (tray) return
+  tray = new Tray(path.join(__dirname, 'assets', 'icon.png'))
+  const contextMenu = Menu.buildFromTemplate([
+    { label: 'Open StorageOS', click: () => { mainWindow?.show(); mainWindow?.focus() } },
+    { type: 'separator' },
+    { label: 'Quit', click: () => {
+      isQuitting = true
+      app.quit()
+    } }
+  ])
+  tray.setToolTip('StorageOS')
+  tray.setContextMenu(contextMenu)
+  tray.on('double-click', () => {
+    mainWindow?.show()
+    mainWindow?.focus()
+  })
+}
+
+let lastScanTime = 0
+function startBackgroundScanner() {
+  setInterval(async () => {
+    const now = Date.now()
+    const isVisible = mainWindow && mainWindow.isVisible() && !mainWindow.isMinimized()
+    const interval = isVisible ? 3 * 60 * 1000 : 20 * 60 * 1000
+    if (now - lastScanTime >= interval) {
+      lastScanTime = now
+      try {
+        await runBackgroundJunkScan()
+      } catch (_) {}
+    }
+  }, 30000) // check every 30 seconds
+}
+
 if (!isElevatedTaskProcess) {
   app.whenReady().then(() => {
     createWindow()
+    createTray()
+    startBackgroundScanner()
     app.on('activate', () => { if (!mainWindow) createWindow() })
   })
 
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    // Keep running in tray
   })
 }
 
@@ -187,7 +235,7 @@ ipcMain.on('set-transparency', (e, mode) => {
     // Only close the old window once the new one is safely up, and only
     // if it's genuinely a different, still-open window.
     if (oldWindow && oldWindow !== win && !oldWindow.isDestroyed()) {
-      oldWindow.close()
+      oldWindow.destroy()
     }
   })
 })
@@ -245,7 +293,7 @@ async function getCpuTemp() {
     try {
       const out = execSync(
         'powershell -NoProfile -Command "(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop | Select-Object -First 1 -ExpandProperty CurrentTemperature)"',
-        { encoding: 'utf8', timeout: 3000 }
+        { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }
       ).trim()
       const raw = parseFloat(out)
       if (!isNaN(raw) && raw > 0) {
@@ -368,15 +416,48 @@ ipcMain.handle('get-ping', async () => {
 // Without admin rights, this can only trim processes owned by the current
 // user; with the one-time elevated helper set up, it can trim everything.
 async function doBoostRam() {
+  const logFile = path.join(os.homedir(), '.storageos', 'ram-boost-debug.log')
   try {
     if (process.platform === 'win32') {
       const before = await si.mem()
+      const logScriptPath = path.join(os.homedir(), '.storageos', 'run-boost.ps1')
       const psScript = `
-        Add-Type -MemberDefinition '[DllImport("psapi.dll")] public static extern int EmptyWorkingSet(IntPtr hProcess);' -Name Mem -Namespace Win32Boost
-        Get-Process | ForEach-Object { try { [Win32Boost.Mem]::EmptyWorkingSet($_.Handle) | Out-Null } catch {} }
-      `
-      execSync(`powershell -NoProfile -Command "${psScript.replace(/"/g, '\\"')}"`, { timeout: 15000 })
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -MemberDefinition '[DllImport("psapi.dll", SetLastError=true)] public static extern bool EmptyWorkingSet(IntPtr hProcess);' -Name Mem -Namespace Win32Boost
+$success = 0
+$failed = 0
+$details = @()
+Get-Process | ForEach-Object {
+    if ($_.Id -gt 4) {
+        $h = $_.Handle
+        if ($h -and $h -ne [IntPtr]::Zero) {
+            $res = [Win32Boost.Mem]::EmptyWorkingSet($h)
+            if ($res) {
+                $success++
+            } else {
+                $failed++
+                $err = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
+                $details += "$($_.Name) (PID $($_.Id)) error: $err"
+            }
+        }
+    }
+}
+"Successes: $success, Failures: $failed" | Out-File -FilePath "${logFile.replace(/"/g, '`"')}" -Append
+if ($details.Count -gt 0) {
+    "Failed processes details:" | Out-File -FilePath "${logFile.replace(/"/g, '`"')}" -Append
+    $details | Out-File -FilePath "${logFile.replace(/"/g, '`"')}" -Append
+}
+`
+      fs.writeFileSync(logScriptPath, psScript, 'utf8')
+      fs.appendFileSync(logFile, `\n--- Boost Started at ${new Date().toISOString()} ---\nBefore available: ${before.available}\n`, 'utf8')
+      
+      execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${logScriptPath}"`, { timeout: 15000 })
+      await new Promise(r => setTimeout(r, 1500))
       const after = await si.mem()
+      
+      fs.appendFileSync(logFile, `After available: ${after.available}\nFreed bytes: ${after.available - before.available}\n--- Boost Completed ---\n`, 'utf8')
+      try { fs.unlinkSync(logScriptPath) } catch (_) {}
+      
       return { ok: true, freedBytes: Math.max(0, after.available - before.available) }
     }
     if (process.platform === 'darwin') {
@@ -397,6 +478,7 @@ ipcMain.handle('boost-ram', async () => {
   } else {
     result = await doBoostRam()
   }
+  _cache.delete('mem')
   _cache.delete('processes')
   return result
 })
@@ -406,16 +488,36 @@ ipcMain.handle('is-elevated-setup', async () => ({ ok: isTaskRegistered() }))
 
 ipcMain.handle('setup-elevated-helper', async () => {
   if (process.platform !== 'win32') return { ok: false, error: 'Only supported on Windows.' }
-  if (isTaskRegistered()) return { ok: true, alreadySetup: true }
   try {
-    const trCmd = elevatedTaskCommand()
-    // Register the task via an elevated PowerShell prompt — this is the one
-    // and only UAC prompt the user will see for this feature.
-    const psWrapper = `Start-Process schtasks -ArgumentList '/Create','/TN','${TASK_NAME}','/TR',"${trCmd}",'/SC','ONCE','/ST','00:00','/RL','HIGHEST','/F' -Verb RunAs -Wait -WindowStyle Hidden`
+    const trCmd = app.isPackaged
+      ? `"${process.execPath}" --elevated-task`
+      : `"${process.execPath}" "${app.getAppPath()}" --elevated-task`
+      
+    const taskPath = 'C:\\Windows\\System32\\Tasks\\' + TASK_NAME
+
+    // PowerShell script:
+    // 1. Delete existing task if any
+    // 2. Create the task with highest privileges
+    // 3. Grant Read/Execute permissions on the task file to standard users group (SID S-1-5-32-545) using native ACL cmdlets
+    const psScript = `
+$ErrorActionPreference = 'Stop'
+try { Start-Process schtasks -ArgumentList '/Delete','/TN','${TASK_NAME}','/F' -NoNewWindow -Wait -ErrorAction SilentlyContinue } catch {}
+Start-Process schtasks -ArgumentList '/Create','/TN','${TASK_NAME}','/TR','"${trCmd.replace(/'/g, "''").replace(/"/g, '\\"')}"','/SC','ONCE','/ST','00:00','/RL','HIGHEST','/F' -NoNewWindow -Wait
+$taskFile = '${taskPath.replace(/'/g, "''")}'
+if (Test-Path $taskFile) {
+    $acl = Get-Acl $taskFile
+    $sid = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')
+    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($sid, 'ReadAndExecute', 'Allow')
+    $acl.SetAccessRule($rule)
+    Set-Acl $taskFile $acl
+}
+`;
+
+    const encoded = Buffer.from(psScript, 'utf16le').toString('base64')
+    const psWrapper = `Start-Process powershell -ArgumentList '-NoProfile','-EncodedCommand','${encoded}' -Verb RunAs -Wait -WindowStyle Hidden`
+    
     execSync(`powershell -NoProfile -Command "${psWrapper.replace(/"/g, '\\"')}"`, { timeout: 30000 })
-    // Disable the trigger so it never runs on its own — we only ever
-    // invoke it manually with `schtasks /Run`, which stays silent.
-    try { execSync(`schtasks /Change /TN "${TASK_NAME}" /DISABLE`, { timeout: 5000 }) } catch (_) {}
+
     const ok = isTaskRegistered()
     return { ok, error: ok ? undefined : 'Setup did not complete (was the prompt cancelled?)' }
   } catch (e) {
@@ -474,6 +576,13 @@ ipcMain.handle('get-startup', async () => {
   } catch (e) { return { list: [], error: e.message } }
 })
 
+const cleanedPaths = new Set()
+
+ipcMain.handle('clear-junk-cache', () => {
+  cleanedPaths.clear()
+  return { ok: true }
+})
+
 ipcMain.handle('scan-junk', async () => {
   // Scan real junk locations on Windows
   const results = []
@@ -491,6 +600,7 @@ ipcMain.handle('scan-junk', async () => {
     { label: 'Thumbnail Cache', path: path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'Windows', 'Explorer') },
   ]
   for (const d of dirs) {
+    if (cleanedPaths.has(d.path)) continue
     try {
       const size = getDirSize(d.path)
       if (size > 0) results.push({ label: d.label, path: d.path, size })
@@ -503,6 +613,7 @@ ipcMain.handle('clean-junk', async (e, dirPath) => {
   try {
     if (!dirPath || dirPath.length < 4) return { ok: false, error: 'Invalid path' }
     cleanDir(dirPath)
+    cleanedPaths.add(dirPath)
     return { ok: true }
   } catch (err) {
     // Some protected folders (Prefetch, Windows Update cache, etc.) need
@@ -510,9 +621,13 @@ ipcMain.handle('clean-junk', async (e, dirPath) => {
     const isPermissionIssue = /EPERM|EACCES|denied/i.test(err.message || '')
     if (isPermissionIssue && isTaskRegistered()) {
       const result = await runElevatedJob({ type: 'clean-junk', path: dirPath })
-      if (result.ok) return result
+      if (result.ok) {
+        cleanedPaths.add(dirPath)
+        return result
+      }
       return { ok: false, error: result.error || err.message, needsAdmin: true }
     }
+    cleanedPaths.add(dirPath) // Even on partial/ignored errors, treat as cleaned to drop from UI
     return { ok: false, error: err.message, needsAdmin: isPermissionIssue }
   }
 })
@@ -769,4 +884,48 @@ async function walkLarge(dir, results, minSize, depth) {
       } catch (_) {}
     }))
   } catch (_) {}
+}
+
+async function runBackgroundJunkScan() {
+  const dirs = [
+    { label: 'Windows Temp', path: 'C:\\Windows\\Temp' },
+    { label: 'User Temp', path: os.tmpdir() },
+    { label: 'Prefetch', path: 'C:\\Windows\\Prefetch' },
+    { label: 'Recent Files', path: path.join(os.homedir(), 'AppData', 'Roaming', 'Microsoft', 'Windows', 'Recent') },
+    { label: 'IE Cache', path: path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'Windows', 'INetCache') },
+    { label: 'Chrome Cache', path: path.join(os.homedir(), 'AppData', 'Local', 'Google', 'Chrome', 'User Data', 'Default', 'Cache') },
+    { label: 'Edge Cache', path: path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'Edge', 'User Data', 'Default', 'Cache') },
+    { label: 'Firefox Cache', path: path.join(os.homedir(), 'AppData', 'Local', 'Mozilla', 'Firefox', 'Profiles') },
+    { label: 'Recycle Bin', path: 'C:\\$Recycle.Bin' },
+    { label: 'Windows Update Cache', path: 'C:\\Windows\\SoftwareDistribution\\Download' },
+    { label: 'Thumbnail Cache', path: path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'Windows', 'Explorer') },
+  ]
+  let totalJunk = 0
+  for (const d of dirs) {
+    try {
+      const currentSize = getDirSize(d.path)
+      if (cleanedPaths.has(d.path)) {
+        const lockedSize = cleanedPaths.get(d.path) || 0
+        const newJunk = Math.max(0, currentSize - lockedSize)
+        totalJunk += newJunk
+      } else {
+        totalJunk += currentSize
+      }
+    } catch (_) {}
+  }
+
+  if (totalJunk > 500 * 1024 * 1024) {
+    if (Notification.isSupported()) {
+      const formatted = (totalJunk / (1024 * 1024)).toFixed(0) + ' MB'
+      const notification = new Notification({
+        title: 'StorageOS: Junk Files Alert',
+        body: `You have ${formatted} of junk files ready to clean. Click here to open and free up space!`,
+      })
+      notification.on('click', () => {
+        mainWindow?.show()
+        mainWindow?.focus()
+      })
+      notification.show()
+    }
+  }
 }
